@@ -251,6 +251,40 @@ status: ## Show project status
 	@echo "  Last log update: $(shell ls -t log.txt 2>/dev/null | head -1 || echo 'No log.txt')"
 	@echo "  Last publication: $(shell ls -t publications/*.md 2>/dev/null | head -1 || echo 'No publications')"
 
+# =============================================================================
+# DOCKER AND DATABASES
+# =============================================================================
+
+.PHONY: mongo-start
+mongo-start: ## Start MongoDB container using Docker Compose
+	@echo "$(GREEN)Starting MongoDB container...$(NC)"
+	docker-compose up -d mongodb
+	@echo "$(GREEN)MongoDB is running on localhost:27017$(NC)"
+	@echo "$(YELLOW)Connection string: mongodb://admin:password@localhost:27017$(NC)"
+
+.PHONY: mongo-stop
+mongo-stop: ## Stop MongoDB container
+	@echo "$(GREEN)Stopping MongoDB container...$(NC)"
+	docker-compose down
+	@echo "$(GREEN)MongoDB container stopped$(NC)"
+
+.PHONY: mongo-logs
+mongo-logs: ## Show MongoDB container logs
+	@echo "$(GREEN)Showing MongoDB logs...$(NC)"
+	docker-compose logs -f mongodb
+
+.PHONY: mongo-shell
+mongo-shell: ## Connect to MongoDB shell
+	@echo "$(GREEN)Connecting to MongoDB shell...$(NC)"
+	docker exec -it crewai-mongodb mongo -u admin -p password
+
+.PHONY: docker-clean
+docker-clean: ## Clean up Docker containers and volumes
+	@echo "$(GREEN)Cleaning up Docker containers and volumes...$(NC)"
+	docker-compose down -v
+	docker system prune -f
+	@echo "$(GREEN)Docker cleanup completed$(NC)"
+
 .PHONY: info
 info: ## Show detailed project information
 	@echo "$(GREEN)Detailed Project Information$(NC)"
