@@ -41,13 +41,16 @@ env/
 Thumbs.db
 
 # Logs and outputs
-# logs/
+logs/
 # *.log
 log.txt
 log.out
 log-save.txt
 
 # Generated content
+publications/
+descriptions/
+research/
 backups/
 
 *.pptx

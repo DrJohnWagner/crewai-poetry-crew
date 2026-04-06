@@ -23,25 +23,44 @@ broke it off suddenly, go for a drive through the snow-covered
 mountains where they used to go to be intimate. Things happen.
 They are both emotionally wrecked afterward.
 """
-PROMPT = """
-Write 5 short sentences from inside an ordinary, everyday situation
-(kitchen, street, car, office, waiting room, errand).
+# PROMPT = """
+# Write 5 short sentences from inside an ordinary, everyday situation
+# (kitchen, street, car, office, waiting room, errand).
 
-Something external is making the situation uncomfortable,
-but you must NOT name or describe pressure, tension, stress,
-force, threat, or emotion in any way.
+# Something external is making the situation uncomfortable,
+# but you must NOT name or describe pressure, tension, stress,
+# force, threat, or emotion in any way.
 
-Show this only through concrete actions, objects, repetition,
-mis-timing, or small behavioral distortions.
+# Show this only through concrete actions, objects, repetition,
+# mis-timing, or small behavioral distortions.
 
-Use plain, conversational language.
-Avoid metaphor, symbolism, and explanation.
-Dry or awkward humor is allowed only if it does not relieve anything.
+# Use plain, conversational language.
+# Avoid metaphor, symbolism, and explanation.
+# Dry or awkward humor is allowed only if it does not relieve anything.
 
-Stop without resolving or concluding.
-"""
-# persona = get_persona(name="Richard-Siken")
-persona = get_persona(name="Siken-Barnett")
+# Stop without resolving or concluding.
+# """
+# PROMPT = """
+# On 14 December 2025, during a crowded Hanukkah celebration called
+# “Chanukah by the Sea” at Sydney’s iconic Bondi Beach, two armed men
+# opened fire on the gathering near Campbell Parade, causing widespread
+# panic as people sought shelter, ran for cover, or tried to help others.
+# Police and emergency services responded quickly and set up cordons,
+# while hundreds of bystanders, children, adults, and families were forced
+# to scatter across sand, streets, and nearby cafés as shots rang out and
+# ambulances arrived. At least 15–16 people were killed, including a child
+# and members of the Jewish community, and dozens were injured, including
+# police officers; one shooter was killed and the other taken into custody.
+# Authorities have described the incident as an antisemitic terrorist attack,
+# and statements from the Australian Prime Minister and NSW officials
+# condemned the violence and urged people to avoid the area and cooperate
+# with law enforcement. Witnesses reported gunfire from elevated positions,
+# crowds pushing and fleeing, and emergency crews treating wounded people on
+# the beach and in nearby parks, with police evacuating the scene and
+# investigating suspicious devices.
+# """
+persona = get_persona(name="Richard-Siken")
+# persona = get_persona(name="Siken-Barnett")
 # persona = get_persona(name="Rainer-Maria-Rilke")
 
 warnings.filterwarnings("ignore", category=SyntaxWarning, module="pysbd")

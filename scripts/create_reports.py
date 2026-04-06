@@ -108,14 +108,16 @@ def extract_usage_report(log_content, log_file_path):
                                     agent_type = json_data.get('type', 'Unknown')
                                     # Convert model types to agent names
                                     agent_map = {
-                                        'muse_model': 'Muse',
-                                        'gardener_model': 'Gardener',
-                                        'poet_model': 'Poet',
-                                        'psychologist_model': 'Psychologist',
-                                        'architect_model': 'Architect',
-                                        'editor_model': 'Editor',
-                                        'critic_model': 'Critic',
-                                        'publisher_model': 'Publisher'
+                                        "muse_model": "Muse",
+                                        "gardener_model": "Gardener",
+                                        "poet_model": "Poet",
+                                        "psychologist_model": "Psychologist",
+                                        "architect_model": "Architect",
+                                        "editor_model": "Editor",
+                                        "critic_model": "Critic",
+                                        "publisher_model": "Publisher",
+                                        "sentinel_model": "Sentinel",
+                                        "evaluator_model": "Evaluator",
                                     }
                                     agent = agent_map.get(agent_type, agent_type.replace('_model', '').title())
                                     break
@@ -210,15 +212,20 @@ def create_markdown_report(json_file_path):
                 seeds = item.get('seeds', [])
                 md_file.write("## Gardener Seeds\n\n")
                 for seed in seeds:
-                    md_file.write(f"- {seed.get('text', '')}\n")
+                    semantic = seed.get("semantic_text", "")
+                    material = seed.get("material_text", "")
+                    md_file.write(f"- **Semantic:** {semantic}\n")
+                    md_file.write(f"  **Material:** {material}\n")
                 md_file.write("\n")
             elif item_type == 'poet_model':
                 seed = item.get('seed')
                 poem = item.get('poem')
-                if poem and poem.get('version'):
-                    md_file.write(f"## Poem (Version {poem.get('version')})\n\n")
+                title = poem.get("title", "Untitled") if poem else "Untitled"
+                version = poem.get("version") if poem else None
+                if version is not None:
+                    md_file.write(f"## {title} (Version {version})\n\n")
                 else:
-                    md_file.write("## Poem\n\n")
+                    md_file.write(f"## {title}\n\n")
                 if seed and seed.get('text'):
                     text = unescape_newlines(seed['text'])
                     md_file.write(f"**Seed:** {text}\n\n")
@@ -227,6 +234,7 @@ def create_markdown_report(json_file_path):
                     md_file.write("```markdown\n")
                     md_file.write(text)
                     md_file.write("\n```\n\n")
+                    md_file.write("By The CrewAI Poetry Crew\n\n")
             elif item_type == 'architect_model':
                 architect_notes = item.get('architect_notes', {})
                 poem = item.get('poem')
@@ -255,6 +263,57 @@ def create_markdown_report(json_file_path):
             elif item_type == 'publisher_model':
                 file_path = item.get('file_path', '')
                 md_file.write(f"## Published File\n\n{file_path}\n\n")
+            elif item_type == "sentinel_model":
+                forbidden_words = item.get("forbidden_new_words", [])
+                md_file.write("## Sentinel Forbidden Words\n\n")
+                if forbidden_words:
+                    md_file.write(", ".join(forbidden_words))
+                md_file.write("\n\n")
+            elif item_type == "evaluator_model":
+                persona = item.get("persona", "")
+                version_a = item.get("version_a", "")
+                version_b = item.get("version_b", "")
+                persona_alignment_a = item.get("persona_alignment_a", "")
+                persona_alignment_b = item.get("persona_alignment_b", "")
+                persona_alignment_difference = item.get(
+                    "persona_alignment_difference", ""
+                )
+                global_escalation_a = item.get("global_escalation_a", "")
+                global_escalation_b = item.get("global_escalation_b", "")
+                pressure_instability_a = item.get("pressure_instability_a", "")
+                pressure_instability_b = item.get("pressure_instability_b", "")
+                motif_evolution_a = item.get("motif_evolution_a", "")
+                motif_evolution_b = item.get("motif_evolution_b", "")
+                reader_score_a = item.get("reader_score_a", "")
+                reader_score_b = item.get("reader_score_b", "")
+                persona_score_a = item.get("persona_score_a", "")
+                persona_score_b = item.get("persona_score_b", "")
+                summary = item.get("summary", "")
+                risks_or_regressions = item.get("risks_or_regressions", "")
+                md_file.write(f"## Evaluator Model - {persona}\n\n")
+                md_file.write(f"**Versions Compared:** {version_a} vs {version_b}\n\n")
+                md_file.write("### Scores\n\n")
+                md_file.write(f"- **Persona Alignment A:** {persona_alignment_a}\n")
+                md_file.write(f"- **Persona Alignment B:** {persona_alignment_b}\n")
+                md_file.write(
+                    f"- **Persona Alignment Difference:** {persona_alignment_difference}\n"
+                )
+                md_file.write(f"- **Global Escalation A:** {global_escalation_a}\n")
+                md_file.write(f"- **Global Escalation B:** {global_escalation_b}\n")
+                md_file.write(
+                    f"- **Pressure Instability A:** {pressure_instability_a}\n"
+                )
+                md_file.write(
+                    f"- **Pressure Instability B:** {pressure_instability_b}\n"
+                )
+                md_file.write(f"- **Motif Evolution A:** {motif_evolution_a}\n")
+                md_file.write(f"- **Motif Evolution B:** {motif_evolution_b}\n")
+                md_file.write(f"- **Reader Score A:** {reader_score_a}\n")
+                md_file.write(f"- **Reader Score B:** {reader_score_b}\n")
+                md_file.write(f"- **Persona Score A:** {persona_score_a}\n")
+                md_file.write(f"- **Persona Score B:** {persona_score_b}\n\n")
+                md_file.write(f"### Summary\n\n{summary}\n\n")
+                md_file.write(f"### Risks or Regressions\n\n{risks_or_regressions}\n\n")
 
     print(f"Markdown report generated: {md_file_path}")
     return md_file_path

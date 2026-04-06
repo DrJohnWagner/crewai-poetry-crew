@@ -16,9 +16,21 @@ class Seed(BaseModel):
     type: str = Field("seed", description="Model type discriminator.")
     id: int
     from_concept_id: int
-    text: str = Field(
+    semantic_text: str = Field(
         ...,
-        description="Distilled emotional seed from a concept."
+        description=(
+            "Conceptual or emotional nucleus distilled from the concept. "
+            "May name pressure, emotional logic, or symbolic force when such "
+            "abstraction is appropriate to the downstream poet persona."
+        ),
+    )
+    material_text: str = Field(
+        ...,
+        description=(
+            "Concrete residue distilled from the concept. "
+            "Contains only observable objects, actions, repetitions, or "
+            "behavioral details, without abstraction or emotional naming."
+        ),
     )
 
 # 3. Poems

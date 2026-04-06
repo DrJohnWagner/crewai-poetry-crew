@@ -21,39 +21,48 @@ MODELS = {
 JSON_EXAMPLES = {
     "MuseModel": """{
         "type": "muse_model",
-        "concepts": [{
+        "concepts": [
+            {
                 "type": "concept",
                 "id": 1,
-                "text": "A description of the FIRST emotionally distinct concept universe, with its own emotional arc and minimal sensory or symbolic anchors."
-            }, {
+                "text": "Objects and systems arranged in a specific place where something fails to align or resolve: actions repeat, functions stall, or boundaries behave inconsistently."
+            },
+            {
                 "type": "concept",
                 "id": 2,
-                "text": "A description of the SECOND emotionally distinct concept universe, clearly different in emotional field and anchoring from the first."
-            }, {
+                "text": "A different observable situation involving people, objects, or procedures where normal operation is disrupted without explanation or conclusion."
+            },
+            {
                 "type": "concept",
                 "id": 3,
-                "text": "A description of the THIRD emotionally distinct concept universe, again unique in its emotional arc and minimal anchoring details."
+                "text": "Another distinct arrangement of space, objects, or processes in which behavior persists, hesitates, or repeats in a way that does not correct itself."
             }
         ]
     }
     """,
     "GardenerModel": """{
         "type": "gardener_model",
-        "seeds": [{
+        "seeds": [
+            {
                 "type": "seed",
                 "id": 1,
                 "from_concept_id": 1,
-                "text": "A concise seed derived from Concept 1."
-            }, {
+                "material_text": "mirror jitters, radio repeats, bottle tilts, latch clicks",
+                "semantic_text": "continuation without release"
+            },
+            {
                 "type": "seed",
                 "id": 2,
                 "from_concept_id": 2,
-                "text": "A concise seed derived from Concept 2."
-            }, {
+                "material_text": "printer hisses, coffee ring spreads, drawer stops halfway",
+                "semantic_text": "stalled progress under obligation"
+            },
+            {
                 "type": "seed",
                 "id": 3,
                 "from_concept_id": 3,
-                "text": "A concise seed derived from Concept 3."
+                "material_text": "clock ticks, phone rings again, page flips back",
+                "semantic_text": ""
             }
         ]
     }
@@ -169,7 +178,7 @@ JSON_EXAMPLES = {
         "type": "publisher_model",
         "file_path": "The absolute or workspace-relative file_path returned by the PrintPoemAndReviewTool AFTER successfully printing the poem and review."
     }
-    """
+    """,
 }
 
 # Returns: PoemModel = JSON with fields: type, title, text, version.

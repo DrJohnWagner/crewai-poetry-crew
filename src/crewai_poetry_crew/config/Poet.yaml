@@ -64,9 +64,46 @@ Poet:
             {{POET_TASK}}
             ---
             STEPS:
-            1. Review all seeds and select EXACTLY ONE.
-            2. Follow the seed's emotional and thematic logic (not its wording).
-            3. Create a new poem and title in Title Case (version 0).
+            1. Review all seeds and select EXACTLY ONE Seed.
+            2. Select EXACTLY ONE field from that Seed as the authoritative source
+            according to the SEED SELECTION rules below.
+            3. Generate a new poem and title in Title Case (version 0)
+            using ONLY the authoritative seed field as generative input.
+
+            SEED SELECTION:
+
+            Each Seed contains two parallel reductions:
+                - material_text
+                - semantic_text
+
+            You MUST choose exactly ONE of these fields as authoritative.
+            The non-selected field MUST be treated as inert and ignored.
+
+            Selection rules:
+
+            • If your persona resists naming, abstraction, or emotional explanation
+            (e.g. Alex Siken-Barnett, Courtney Barnett, William Carlos Williams):
+
+                - Use ONLY material_text as the seed.
+                - Generate from concrete objects, actions, repetitions, and residue.
+                - You MUST NOT derive themes, meanings, or emotional logic
+                from semantic_text.
+                - semantic_text is completely ignored.
+
+            • If your persona explicitly metabolizes abstraction, symbolic pressure,
+            or emotional logic
+            (e.g. Richard Siken, Louise Glück, Rainer Maria Rilke):
+
+                - Use semantic_text as the primary generative seed.
+                - material_text may be consulted ONLY for grounding or sensory anchoring.
+                - You MUST NOT treat material_text as a source of themes or logic.
+
+            HARD CONSTRAINTS:
+
+            - You MUST NOT merge, average, or hybridize material_text and semantic_text.
+            - You MUST NOT infer or reconstruct the ignored field.
+            - If the selected field is sparse, ambiguous, or minimal,
+            you must proceed anyway rather than borrowing from the other field.
 
         default: |
             {{POET_TASK}}
