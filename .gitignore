@@ -58,6 +58,7 @@ backups/
 # Prompts
 FilesForChatGPT.txt
 prompts.py
+Instructions.txt
 
 # Dependencies
 uv.lock
