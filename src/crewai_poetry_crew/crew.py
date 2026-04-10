@@ -34,9 +34,14 @@ from crewai_poetry_crew.tasks.PublisherTask import PublisherTask
 
 from crewai_poetry_crew.tools.PrintPoemAndReviewTool import PrintPoemAndReviewTool
 
-# from crewai_poetry_crew.utilities.models import MuseModel, GardenerModel
-# from crewai_poetry_crew.utilities.models import PoetModel, ArchitectModel, EditorModel
-# from crewai_poetry_crew.utilities.models import CriticModel, PublisherModel
+from crewai_poetry_crew.utilities.models import (
+    MuseModel, GardenerModel, PoetModel, PsychologistModel,
+    ArchitectModel, EditorModel, SentinelModel, EvaluatorModel,
+    CriticModel, PublisherModel
+)
+from crewai_poetry_crew.utilities.validation_guardrails import (
+    create_validation_guardrail_for_model
+)
 from crewai_poetry_crew.utilities.create_logger import create_log_file
 
 EVALUATE = True
@@ -70,11 +75,29 @@ class CrewAIPoetryCrew():
     tasks: List[Task]
     models: List[BaseModel]
     filename: str
+    
+    # Validation guardrails for each model type
+    guardrails: dict = {}
 
     @before_kickoff
     def init_logging_and_state(self, inputs):
         self.filename = create_log_file("crewai", ".json")
         self.models = []
+        
+        # Initialize validation guardrails for each model type
+        self.guardrails = {
+            'muse': create_validation_guardrail_for_model(MuseModel, max_retries=3),
+            'gardener': create_validation_guardrail_for_model(GardenerModel, max_retries=3),
+            'poet': create_validation_guardrail_for_model(PoetModel, max_retries=3),
+            'psychologist': create_validation_guardrail_for_model(PsychologistModel, max_retries=3),
+            'architect': create_validation_guardrail_for_model(ArchitectModel, max_retries=3),
+            'editor': create_validation_guardrail_for_model(EditorModel, max_retries=3),
+            'sentinel': create_validation_guardrail_for_model(SentinelModel, max_retries=3),
+            'evaluator': create_validation_guardrail_for_model(EvaluatorModel, max_retries=3),
+            'critic': create_validation_guardrail_for_model(CriticModel, max_retries=3),
+            'publisher': create_validation_guardrail_for_model(PublisherModel, max_retries=3),
+        }
+        
         return inputs
 
     def write_output_as_json(self, output):
@@ -83,17 +106,38 @@ class CrewAIPoetryCrew():
             if model is None:
                 raw = getattr(output, "raw", "")[:120]
                 logger.warning(f"[TASK WARNING] No pydantic model; raw[:120]={raw}")
+                return
+            
+            # Determine model type and get appropriate guardrail
+            model_type_name = model.__class__.__name__
+            model_type_key = model_type_name.replace('Model', '').lower()
+            
+            guardrail = self.guardrails.get(model_type_key)
+            if guardrail is None:
+                logger.warning(f"[VALIDATION WARNING] No guardrail for model type: {model_type_name}")
+                validated_model = model
             else:
-                model_json = model.model_dump_json(indent=4, ensure_ascii=False)
-                logger.info(f"[TASK DONE JSON] {model_json}")
-                #
-                self.models.append(model)
-                with open(self.filename, "w") as f:
-                    models = [model.model_dump() for model in self.models]
-                    json.dump(models, f, indent=4)
-                    logger.info(
-                        f"[TASK DONE FILE] {self.filename} written with {len(models)} models"
-                    )
+                # Validate using guardrail (handles retries internally)
+                validated_model = guardrail.validate(output)
+                
+                if validated_model is None:
+                    logger.critical(f"[VALIDATION FAILED] Max retries exceeded for {model_type_name}")
+                    return
+            
+            # Log successful validation/processing
+            model_json = validated_model.model_dump_json(indent=4, ensure_ascii=False)
+            logger.info(f"[TASK DONE JSON] {model_json}")
+            
+            # Append to models list and write to file
+            self.models.append(validated_model)
+            with open(self.filename, "w") as f:
+                models = [model.model_dump() for model in self.models]
+                json.dump(models, f, indent=4)
+                logger.info(
+                    f"[TASK DONE FILE] {self.filename} written with {len(models)} models"
+                )
+        except RuntimeError as e:
+            logger.critical(f"[VALIDATION ERROR] Guardrail validation failed: {e}")
         except Exception as e:
             logger.error(f"Error in task listener: {e}")
 
