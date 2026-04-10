@@ -163,8 +163,10 @@ Architect:
     task-limits: None.
 
     task-outputs: |
-        {STRUCTURED_OUTPUT_INSTRUCTION}
-        {ARCHITECTMODEL_JSON_EXAMPLE}
-        {STRUCTURED_OUTPUT_LIMITATION}
+        Output a single JSON object that conforms to the ArchitectModel schema:
+        - type (fixed): "architect_model"
+        - architect_notes: bullets describing structural changes
+        - psychologist_notes: copied from input
+        - poem: modified poem with version incremented
 
     task-notes: None.

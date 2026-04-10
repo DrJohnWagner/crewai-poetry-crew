@@ -97,8 +97,8 @@ Sentinel:
         - Do NOT output any additional fields.
 
     task-outputs: |
-        {STRUCTURED_OUTPUT_INSTRUCTION}
-        {SENTINELMODEL_JSON_EXAMPLE}
-        {STRUCTURED_OUTPUT_LIMITATION}
+        Output a single JSON object that conforms to the SentinelModel schema:
+        - type (fixed): "sentinel_model"
+        - forbidden_new_words: array of words to avoid
 
     task-notes: None.

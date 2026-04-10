@@ -177,23 +177,14 @@ Poet:
 
     task-outputs:
         write-poem: |
-            {STRUCTURED_OUTPUT_INSTRUCTION}
-            {POETMODEL_JSON_EXAMPLE}
-            Your output PoetModel JSON MUST contain:
-              - the newly created poem
-              - title
-              - text
-              - version = 0
-            {STRUCTURED_OUTPUT_LIMITATION}
+            Output a single PoetModel JSON object:
+            - type (fixed): "poet_model"
+            - poem: newly created poem with title, text, and version = 0
 
         default: |
-            {STRUCTURED_OUTPUT_INSTRUCTION}
-            {POETMODEL_JSON_EXAMPLE}
-            Your JSON MUST contain the revised poem object:
-              - revised title
-              - revised text
-              - version incremented by 1
-            {STRUCTURED_OUTPUT_LIMITATION}
+            Output a single PoetModel JSON object:
+            - type (fixed): "poet_model"
+            - poem: revised poem with title, text, and version incremented by 1
 
     task-notes:
         write-poem: "Start from the seed's pressure, not its words."

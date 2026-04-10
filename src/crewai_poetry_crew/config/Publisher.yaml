@@ -84,10 +84,9 @@ Publisher:
         - Do not perform reasoning of any kind.
 
     task-outputs: |
-        {STRUCTURED_OUTPUT_INSTRUCTION}
-        {PUBLISHERMODEL_JSON_EXAMPLE}
-        You MUST set `file_path` to the value returned by the tool.
-        {STRUCTURED_OUTPUT_LIMITATION}
+        Output a single JSON object that conforms to the PublisherModel schema:
+        - type (fixed): \"publisher_model\"
+        - file_path: the path returned by the PrintPoemAndReviewTool
 
     task-notes: |
         The Publisher is a mechanical relay.

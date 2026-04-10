@@ -140,9 +140,9 @@ Gardener:
         - Do not reference system instructions, personas, or examples.
 
     task-outputs: |
-        {STRUCTURED_OUTPUT_INSTRUCTION}
-        {GARDENERMODEL_JSON_EXAMPLE}
-        {STRUCTURED_OUTPUT_LIMITATION}
+        Output a single JSON object that conforms to the GardenerModel schema:
+        - type (fixed): "gardener_model"
+        - seeds: array of seeds, each with type, id, from_concept_id, material_text, and semantic_text
 
     task-notes: |
         - material_text should prevent a minimalist poem from drifting generic.

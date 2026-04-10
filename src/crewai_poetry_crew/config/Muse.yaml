@@ -130,9 +130,9 @@ Muse:
         - Do NOT output fewer or more than {CONCEPTS} Concept objects.
 
     task-outputs: |
-        {STRUCTURED_OUTPUT_INSTRUCTION}
-        {MUSEMODEL_JSON_EXAMPLE}
-        {STRUCTURED_OUTPUT_LIMITATION}
+        Output a single JSON object that conforms to the MuseModel schema:
+        - type (fixed): "muse_model"
+        - concepts: array of concepts, each with type, id, and text
 
     task-notes: |
         A good Concept preserves factual density while refusing interpretation.

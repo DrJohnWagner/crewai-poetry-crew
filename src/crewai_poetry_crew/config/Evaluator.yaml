@@ -113,9 +113,12 @@ Evaluator:
         - No text outside the JSON object.
 
     task-outputs: |
-        {STRUCTURED_OUTPUT_INSTRUCTION}
-        {EVALUATORMODEL_JSON_EXAMPLE}
-        {STRUCTURED_OUTPUT_LIMITATION}
+        Output a single JSON object that conforms to the EvaluatorModel schema:
+        - type (fixed): "evaluator_model"
+        - persona, version_a, version_b
+        - alignment, escalation, instability, motif scores (0.0-1.0)
+        - reader_score, persona_score (0-100)
+        - summary and risks_or_regressions
 
     task-notes: |
         This task performs independent evaluation only. Any interpretation of

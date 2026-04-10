@@ -1,7 +1,6 @@
 from crewai import Task, Agent
 from typing import Callable, Any, List
 
-from crewai_poetry_crew.utilities.globals import EXPECTED_OUTPUT, EXTRACT_POEM_FROM_INPUT, STRUCTURED_OUTPUT_INSTRUCTION
 from crewai_poetry_crew.utilities.load_template import load_task_template
 from crewai_poetry_crew.utilities.models import ArchitectModel
 from crewai_poetry_crew.utilities.save_to_file import save_to_file
@@ -22,7 +21,6 @@ def ArchitectTask(
     return Task(
         task_name=task_name,
         description=template["description"],
-        expected_output=EXPECTED_OUTPUT("ArchitectModel"),
         agent=agent,
         context=context or [],
         output_pydantic=ArchitectModel,

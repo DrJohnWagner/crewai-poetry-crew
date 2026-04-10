@@ -18,7 +18,8 @@ MODELS = {
     "PublisherModel": PublisherModel,
 }
 
-JSON_EXAMPLES = {
+# JSON_EXAMPLES removed in Item 3 refactor - structured outputs via Pydantic handle validation
+DEPRECATED_JSON_EXAMPLES = {
     "MuseModel": """{
         "type": "muse_model",
         "concepts": [
@@ -180,6 +181,8 @@ JSON_EXAMPLES = {
     }
     """,
 }
+# NOTE: DEPRECATED_JSON_EXAMPLES is kept for reference but not used.
+# Item 3 refactor: Pydantic validation via output_pydantic replaces text-based JSON scaffolding.
 
 # Returns: PoemModel = JSON with fields: type, title, text, version.
 def generate_model_fields(model_cls: type[BaseModel]) -> str:
@@ -207,20 +210,6 @@ GLOBALS = (
         "STRUCTURED_INPUT_INSTRUCTION": (
             "STRUCTURED INPUT:\n" "You will receive a JSON object with these fields:"
         ),
-        "STRUCTURED_OUTPUT_INSTRUCTION": (
-            "STRUCTURED OUTPUT:\n"
-            "You MUST output exactly ONE JSON object with the SAME\n"
-            "structure, field names and field types as this example:"
-        ),
-        "STRUCTURED_OUTPUT_LIMITATION": (
-            "You MUST NOT add, remove, rename, or reorder any fields.\n"
-            "You MUST NOT include ANY text, commentary, formatting, or\n"
-            "analysis outside the JSON brackets.\n"
-            "All strings MUST be valid JSON strings:\n"
-            "- Do NOT use raw line breaks inside quoted strings. Use \\n instead.\n"
-            '- Do NOT use unescaped double quotes (") inside any string.\n'
-            "  If you must mention a quote, paraphrase or use single quotes instead."
-        ),
         "GUARDRAILS": (
             "META-SAFETY (STRICT):\n"
             "- CRITICAL: **You MUST NOT output any internal monologues, thoughts, or \n"
@@ -234,7 +223,6 @@ GLOBALS = (
         key.upper() + "_FIELDS": generate_model_fields(value)
         for key, value in MODELS.items()
     }
-    | {key.upper() + "_JSON_EXAMPLE": JSON_EXAMPLES[key] for key in JSON_EXAMPLES}
 )
 
 # Eventually these will go away...

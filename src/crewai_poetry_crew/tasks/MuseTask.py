@@ -1,8 +1,6 @@
 from crewai import Task, Agent
 from typing import Callable, Any, List
 
-from crewai_poetry_crew.utilities.globals import EXPECTED_OUTPUT
-from crewai_poetry_crew.utilities.globals import STRUCTURED_OUTPUT_INSTRUCTION
 from crewai_poetry_crew.utilities.globals import CONCEPTS
 from crewai_poetry_crew.utilities.models import MuseModel
 from crewai_poetry_crew.utilities.save_to_file import save_to_file
@@ -24,7 +22,6 @@ def MuseTask(
     return Task(
         task_name=task_name,
         description=template["description"],
-        expected_output=EXPECTED_OUTPUT("MuseModel"),
         agent=agent,
         context=context or [],
         output_pydantic=MuseModel,

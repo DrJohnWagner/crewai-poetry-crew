@@ -74,9 +74,10 @@ Psychologist:
         - Emotional, symbolic, or narrative interpretation.
 
     task-outputs: |
-        {STRUCTURED_OUTPUT_INSTRUCTION}
-        {PSYCHOLOGISTMODEL_JSON_EXAMPLE}
-        {STRUCTURED_OUTPUT_LIMITATION}
+        Output a single JSON object that conforms to the PsychologistModel schema:
+        - type (fixed): "psychologist_model"
+        - psychologist_notes: analysis with poem_version, notes, and leverage arrays
+        - poem: copied from input
 
         The “notes” field must be 1–2 paragraphs in plain pressure-state
         English. Leverage lists must reference ONLY pressure behavior.
