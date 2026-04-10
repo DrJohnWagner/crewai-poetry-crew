@@ -7,6 +7,7 @@ from pathlib import Path
 from datetime import datetime
 
 from crewai_poetry_crew.crew import CrewAIPoetryCrew
+from crewai_poetry_crew.poem_flow import PoemFlow
 from .redirect import redirect_stdout, redirect_stderr
 from crewai_poetry_crew.utilities.read_personas import get_persona
 from crewai_poetry_crew.utilities.globals import GLOBAL_INPUTS
@@ -46,9 +47,15 @@ INPUTS = {
 # Merge in the agent model JSON examples
 INPUTS |= GLOBAL_INPUTS
 
+# Configuration flag: Use Flow-based orchestration (True) or Crew-based (False)
+USE_FLOW = os.getenv("USE_FLOW", "false").lower() in ("true", "1", "yes")
+
 def run():
     """
-    Run the crew.
+    Run the poetry pipeline.
+    
+    Uses Flow-based orchestration by default, with option to fall back to Crew.
+    Set USE_FLOW environment variable to control orchestration method.
     """
     inputs = INPUTS | {
         "topic": "AI LLMs",
@@ -59,19 +66,30 @@ def run():
         filename = create_log_file(name="crewai", suffix=".out")
         with open(filename, "w") as f:
             with redirect_stdout(f), redirect_stderr(f):
-                result = CrewAIPoetryCrew().crew().kickoff(inputs=inputs)
-                logger.info(f"Crew execution completed: {result}")
-                print(f"\nCrew Output:\n{result.raw}\n", file=sys.stderr)
-                print(f"\nToken Usage:\n{result.token_usage}\n", file=sys.stderr)
+                if USE_FLOW:
+                    logger.info("[MAIN] Using Flow-based orchestration")
+                    result = PoemFlow().kickoff(inputs=inputs)
+                    logger.info(f"Flow execution completed: {result}")
+                    print(f"\nFlow Output:\n{result}\n", file=sys.stderr)
+                else:
+                    logger.info("[MAIN] Using Crew-based orchestration")
+                    result = CrewAIPoetryCrew().crew().kickoff(inputs=inputs)
+                    logger.info(f"Crew execution completed: {result}")
+                    print(f"\nCrew Output:\n{result.raw}\n", file=sys.stderr)
+                    print(f"\nToken Usage:\n{result.token_usage}\n", file=sys.stderr)
     except Exception as e:
-        logger.error(f"Crew execution failed: {e}")
-        raise Exception(f"An error occurred while running the crew: {e}")
-
+        logger.error(f"Execution failed: {e}")
+        raise Exception(f"An error occurred while running the pipeline: {e}")
 
 def train():
     """
     Train the crew for a given number of iterations.
+    
+    Note: Training is only supported with Crew-based orchestration.
     """
+    if USE_FLOW:
+        logger.warning("[MAIN] Training is not yet supported with Flow orchestration. Using Crew instead.")
+    
     inputs = INPUTS | {
         "topic": "AI LLMs",
         "current_year": str(datetime.now().year),
@@ -89,7 +107,12 @@ def train():
 def replay():
     """
     Replay the crew execution from a specific task.
+    
+    Note: Replay is only supported with Crew-based orchestration.
     """
+    if USE_FLOW:
+        raise NotImplementedError("Replay is not yet supported with Flow orchestration.")
+    
     try:
         CrewAIPoetryCrew().crew().replay(task_id=sys.argv[1])
     except Exception as e:
