@@ -50,7 +50,6 @@ class Persona(BaseModel):
         description="Persona for editor tasks.",
     )
 
-DEFAULT_FILENAME = Path(__file__).parent.parent / "config" / "personas.yaml"
 DEFAULT_FILENAME = Path("src/crewai_poetry_crew/config/personas.yaml")
 def read_personas(filename: Path = DEFAULT_FILENAME) -> List[Persona]:
     """

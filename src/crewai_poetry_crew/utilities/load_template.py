@@ -17,12 +17,7 @@ def flatten_dictionary(dictionary: dict, task: str) -> dict:
                     found = True
             # Fallback to default if no specific task match found
             if not found and "default" in value:
-                result[key] = value["default"] 
-            #
-            # if task in [k.strip() for k in value.split(",")]:
-            #     result[key] = value[task]
-            # elif "default" in value:
-            #     result[key] = value["default"]                
+                result[key] = value["default"]
         else:
             result[key] = value
     return result
@@ -68,18 +63,11 @@ def load_dictionary(actor: str, discard: str) -> dict[str, any]:
         if not key.startswith(discard)
     }
     dictionary = apply_substitutions(dictionary, substitute)
-    # save_to_file(
-    #     str(dictionary) + "\n" +
-    #     str(substitute) + "\n" +
-    #     AGENT_TEMPLATE + "\n" +
-    #     TASK_TEMPLATE,
-    #     f"dictionaries.py"
-    # )
     return {
         key.upper().replace("-", "_"): value
         for key, value in dictionary.items()
     }
-    
+
 def load_agent_template(actor: str) -> dict[str, any]:
     dictionary = load_dictionary(actor, "task-")
     template = "\n".join(

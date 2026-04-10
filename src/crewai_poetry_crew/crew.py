@@ -50,17 +50,17 @@ load_dotenv()
 # https://docs.crewai.com/concepts/crews#example-crew-class-with-decorators
 # src/my_crew/crew.py
 
-# llm = LLM(
-#     model="gemini/gemini-2.0-flash",
-#     verbose=True,
-#     temperature=0.2,
-#     google_api_key=os.getenv("GOOGLE_API_KEY")
-# )
+llm = LLM(
+    model="gemini/gemini-2.0-flash-lite",
+    verbose=True,
+    temperature=0.2,
+    google_api_key=os.getenv("GOOGLE_API_KEY"),
+)
 
-llm = LLM(model="gpt-5-nano")
-# llm = LLM(model="gpt-5-nano", temperature=0.20)
-# llm_muse = LLM(model="gpt-5-nano", temperature=0.55)
-llm_poet = LLM(model="gpt-5")
+# llm = LLM(model="gpt-5-nano")
+# # llm = LLM(model="gpt-5-nano", temperature=0.20)
+# # llm_muse = LLM(model="gpt-5-nano", temperature=0.55)
+# llm_poet = LLM(model="gpt-5")
 @CrewBase
 class CrewAIPoetryCrew():
     """CrewAIPoetryCrew crew"""
@@ -110,7 +110,7 @@ class CrewAIPoetryCrew():
 
     @agent
     def poet(self) -> Agent:
-        return PoetAgent(llm=llm_poet, verbose=False, save_backstory=True)
+        return PoetAgent(llm=llm, verbose=False, save_backstory=True)
 
     @agent
     def psychologist(self) -> Agent:
