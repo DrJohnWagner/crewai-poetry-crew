@@ -5,12 +5,12 @@ description = "crewai-poetry-crew using crewAI"
 authors = [{ name = "Your Name", email = "you@example.com" }]
 requires-python = ">=3.10,<3.14"
 dependencies = [
+    "crewai>=1.5.0,<1.15",
     "crewai-tools>=1.5.0",
-    "crewai[google-genai,tools]==1.5.0",
     "dotenv>=0.9.9",
-    "langchain>=1.0.8",
-    "langchain-openai>=1.0.3",
-    "pydantic>=2.12.4",
+    "langchain>=0.2.0",
+    "langchain-openai>=0.2.0",
+    "pydantic>=2.11.9",
 ]
 
 [project.scripts]
