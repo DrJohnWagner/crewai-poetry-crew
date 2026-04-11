@@ -13,8 +13,10 @@ from crewai_poetry_crew.utilities.read_personas import get_persona
 from crewai_poetry_crew.utilities.globals import GLOBAL_INPUTS
 from crewai_poetry_crew.utilities.create_logger import create_logger
 from crewai_poetry_crew.utilities.create_logger import create_log_file
+from crewai_poetry_crew.utilities.poem_event_listener import PoemEventListener
 
 logger = create_logger("crewai")
+_event_listener = PoemEventListener()  # registers handlers on the CrewAI event bus
 
 PROMPT = "Your name is a knot I can't untie in my chest."
 

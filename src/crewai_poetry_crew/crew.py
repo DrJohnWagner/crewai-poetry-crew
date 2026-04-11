@@ -124,10 +124,6 @@ class CrewAIPoetryCrew():
                     logger.critical(f"[VALIDATION FAILED] Max retries exceeded for {model_type_name}")
                     return
             
-            # Log successful validation/processing
-            model_json = validated_model.model_dump_json(indent=4, ensure_ascii=False)
-            logger.info(f"[TASK DONE JSON] {model_json}")
-            
             # Append to models list and write to file
             self.models.append(validated_model)
             with open(self.filename, "w") as f:

@@ -78,47 +78,37 @@ class PoemFlowOrchestrator:
         try:
             # ===== STAGE 1: Concepts & Seeds (Foundation) =====
             logger.info("[FLOW ORCHESTRATOR] Stage 1: Foundation - Concepts and Seeds")
-            self._execute_stage([
-                ('create_concepts', 'Muse: Create concepts'),
-                ('sow_seeds', 'Gardener: Sow seeds'),
-            ])
-            
+            self._execute_stage(['create_concepts', 'sow_seeds'])
+
             # ===== STAGE 2: Initial Poem Composition =====
             logger.info("[FLOW ORCHESTRATOR] Stage 2: Initial Composition - First Poem Draft")
-            self._execute_stage([
-                ('write_poem', 'Poet: Write initial poem'),
-            ])
-            
+            self._execute_stage(['write_poem'])
+
             # ===== STAGE 3: Refinement Iteration "Not" =====
             logger.info("[FLOW ORCHESTRATOR] Stage 3: Refinement Iteration - Not")
             self._execute_refinement_cycle('not')
-            
+
             # ===== STAGE 4: Refinement Iteration "One" =====
             logger.info("[FLOW ORCHESTRATOR] Stage 4: Refinement Iteration - One")
             self._execute_refinement_cycle('one')
-            
+
             # ===== STAGE 5: Refinement Iteration "Two" =====
             logger.info("[FLOW ORCHESTRATOR] Stage 5: Refinement Iteration - Two")
             self._execute_refinement_cycle('two')
-            
+
             # ===== STAGE 6: Refinement Iteration "Three" & Finalization =====
             logger.info("[FLOW ORCHESTRATOR] Stage 6: Refinement Iteration - Three & Finalization")
             self._execute_refinement_subtasks('three')
-            self._execute_stage([
-                ('finalise_poem', 'Poet: Finalize poem'),
-            ])
-            self._execute_optional_tasks([('evaluate_poem_three', 'Evaluator: Evaluate iteration three')])
-            
+            self._execute_stage(['finalise_poem'])
+            self._execute_optional_tasks(['evaluate_poem_three'])
+
             # ===== STAGE 7: Final Evaluation =====
             logger.info("[FLOW ORCHESTRATOR] Stage 7: Final Evaluation")
-            self._execute_optional_tasks([('evaluate_poem', 'Evaluator: Final evaluation')])
-            
+            self._execute_optional_tasks(['evaluate_poem'])
+
             # ===== STAGE 8: Optional Critic Review & Publishing =====
             logger.info("[FLOW ORCHESTRATOR] Stage 8: Optional - Critic Review & Publishing")
-            self._execute_optional_tasks([
-                ('review_poem', 'Critic: Review poem'),
-                ('publish_poem', 'Publisher: Publish poem'),
-            ])
+            self._execute_optional_tasks(['review_poem', 'publish_poem'])
             
             # ===== ORCHESTRATION COMPLETION =====
             logger.info(f"[FLOW ORCHESTRATOR] Poetry pipeline completed successfully.")
@@ -138,69 +128,60 @@ class PoemFlowOrchestrator:
             logger.error(f"[FLOW ORCHESTRATOR ERROR] Poetry pipeline failed: {e}")
             raise
     
-    def _execute_stage(self, tasks: list) -> None:
+    def _execute_stage(self, method_names: list) -> None:
         """
         Execute a list of tasks in sequence.
-        
+
         Args:
-            tasks: List of (method_name, description) tuples
+            method_names: List of crew method names to execute
         """
-        for method_name, description in tasks:
+        for method_name in method_names:
             task_method = getattr(self.crew, method_name)
             task = task_method()
-            logger.info(f"[FLOW EXECUTE] {description}")
             output = task.execute()
             self._capture_output(output, task)
     
     def _execute_refinement_cycle(self, iteration: str) -> None:
         """
         Execute a complete refinement cycle (Psych -> Arch -> Edit -> Screen -> Revise -> Eval).
-        
+
         Args:
             iteration: The iteration name (not, one, two, three)
         """
-        cycle_tasks = [
-            (f'psychoanalyse_poem_{iteration}', f'Psychologist: Analyze poem {iteration}'),
-            (f'architect_poem_{iteration}', f'Architect: Review poem {iteration}'),
-            (f'edit_poem_{iteration}', f'Editor: Edit poem {iteration}'),
-            (f'screen_poem_{iteration}', f'Sentinel: Screen poem {iteration}'),
-            (f'revise_poem_{iteration}', f'Poet: Revise poem {iteration}'),
-        ]
-        
-        self._execute_stage(cycle_tasks)
-        
-        # Evaluate iteration if available
-        eval_task = f'evaluate_poem_{iteration}'
-        self._execute_optional_tasks([(eval_task, f'Evaluator: Evaluate iteration {iteration}')])
+        self._execute_stage([
+            f'psychoanalyse_poem_{iteration}',
+            f'architect_poem_{iteration}',
+            f'edit_poem_{iteration}',
+            f'screen_poem_{iteration}',
+            f'revise_poem_{iteration}',
+        ])
+        self._execute_optional_tasks([f'evaluate_poem_{iteration}'])
     
     def _execute_refinement_subtasks(self, iteration: str) -> None:
         """
         Execute only the refinement subtasks (Psych -> Arch -> Edit -> Screen) without revision.
-        
+
         Args:
             iteration: The iteration name
         """
-        subtasks = [
-            (f'psychoanalyse_poem_{iteration}', f'Psychologist: Analyze poem {iteration}'),
-            (f'architect_poem_{iteration}', f'Architect: Review poem {iteration}'),
-            (f'edit_poem_{iteration}', f'Editor: Edit poem {iteration}'),
-            (f'screen_poem_{iteration}', f'Sentinel: Screen poem {iteration}'),
-        ]
-        
-        self._execute_stage(subtasks)
+        self._execute_stage([
+            f'psychoanalyse_poem_{iteration}',
+            f'architect_poem_{iteration}',
+            f'edit_poem_{iteration}',
+            f'screen_poem_{iteration}',
+        ])
     
-    def _execute_optional_tasks(self, tasks: list) -> None:
+    def _execute_optional_tasks(self, method_names: list) -> None:
         """
-        Execute optional tasks (only if they exist).
-        
+        Execute optional tasks (only if they exist on the crew).
+
         Args:
-            tasks: List of (method_name, description) tuples
+            method_names: List of crew method names to execute if present
         """
-        for method_name, description in tasks:
+        for method_name in method_names:
             if hasattr(self.crew, method_name):
                 task_method = getattr(self.crew, method_name)
                 task = task_method()
-                logger.info(f"[FLOW EXECUTE] {description}")
                 output = task.execute()
                 self._capture_output(output, task)
     
@@ -246,50 +227,29 @@ class PoemFlowOrchestrator:
         try:
             if isinstance(model, MuseModel):
                 self.state.update_from_muse(model)
-                logger.info(f"[STATE UPDATE] Muse concepts: {len(model.concepts)} concepts")
-            
             elif isinstance(model, GardenerModel):
                 self.state.update_from_gardener(model)
-                logger.info(f"[STATE UPDATE] Gardener seeds: {len(model.seeds)} seeds")
-            
             elif isinstance(model, PoetModel):
-                # Determine iteration from task name
                 iteration = self._extract_iteration(task_name)
                 self.state.update_from_poet(model, iteration)
-                logger.info(f"[STATE UPDATE] Poet poem v{model.poem.version}: {model.poem.title}")
-            
             elif isinstance(model, PsychologistModel):
                 iteration = self._extract_iteration(task_name)
                 self.state.update_from_psychologist(model, iteration)
-                logger.info(f"[STATE UPDATE] Psychologist analysis for iteration {iteration}")
-            
             elif isinstance(model, ArchitectModel):
                 iteration = self._extract_iteration(task_name)
                 self.state.update_from_architect(model, iteration)
-                logger.info(f"[STATE UPDATE] Architect review for iteration {iteration}")
-            
             elif isinstance(model, EditorModel):
                 iteration = self._extract_iteration(task_name)
                 self.state.update_from_editor(model, iteration)
-                logger.info(f"[STATE UPDATE] Editor feedback for iteration {iteration}")
-            
             elif isinstance(model, SentinelModel):
                 iteration = self._extract_iteration(task_name)
                 self.state.update_from_sentinel(model, iteration)
-                logger.info(f"[STATE UPDATE] Sentinel screening for iteration {iteration}")
-            
             elif isinstance(model, EvaluatorModel):
                 self.state.update_from_evaluator(model)
-                logger.info(f"[STATE UPDATE] Evaluation: v{model.version_a} vs v{model.version_b}")
-            
             elif isinstance(model, CriticModel):
                 self.state.update_from_critic(model)
-                logger.info(f"[STATE UPDATE] Critic review received")
-            
             elif isinstance(model, PublisherModel):
                 self.state.update_from_publisher(model)
-                logger.info(f"[STATE UPDATE] Poem published to {model.file_path}")
-        
         except Exception as e:
             logger.warning(f"[STATE UPDATE WARNING] Failed to update state for {type(model).__name__}: {e}")
     
