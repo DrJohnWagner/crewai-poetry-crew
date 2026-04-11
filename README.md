@@ -4,6 +4,8 @@ An experimental multi-agent research pipeline that models the process of writing
 
 Built with [CrewAI](https://crewai.com) 1.9.x. Structured outputs are enforced via Pydantic throughout; all agent outputs are validated before being passed downstream.
 
+> **Dependency note (Intel Mac):** crewai 1.10+ requires `lancedb>=0.29.2`, which has no Intel macOS x86_64 wheels. This project is currently capped at 1.9.3 on Intel Mac. Track [crewAIInc/crewAI#5327](https://github.com/crewAIInc/crewAI/issues/5327) — once lancedb is made optional (PRs [#5046](https://github.com/crewAIInc/crewAI/pull/5046) and [#5328](https://github.com/crewAIInc/crewAI/pull/5328) are open), remove `constraint-dependencies` from `pyproject.toml` and raise the crewai floor.
+
 ---
 
 ## Pipeline Overview
