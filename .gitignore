@@ -61,4 +61,6 @@ prompts.py
 Instructions.txt
 
 # Dependencies
-uv.lock
+# uv.lock is intentionally tracked — this is an application, not a library.
+# Committing the lock file ensures reproducible installs and prevents uv from
+# silently re-solving the entire dependency graph on every `uv add` call.
