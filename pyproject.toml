@@ -36,6 +36,10 @@ log_cli = true
 log_cli_level = "WARNING"
 
 [tool.uv]
+# crewai 1.10.0+ requires lancedb>=0.29.2, which has no Intel macOS wheels.
+# This constraint pins lancedb to the last version with x86 macOS support,
+# which in turn caps crewai at 1.9.3 on Intel Mac.
+# On Apple Silicon or Linux, remove this constraint and raise the crewai floor.
 constraint-dependencies = ["lancedb<=0.25.3"]
 
 [tool.crewai]
