@@ -50,7 +50,7 @@ Evaluator:
 
     task-inputs: |
         STRUCTURED INPUT:
-        You will receive a JSON object containing exactly TWO READ-ONLY poem objects:
+        You will receive exactly TWO READ-ONLY poem objects:
             - poem_a: the poem with the LOWER version number.
             - poem_b: the poem with the HIGHER version number.
         You MUST NOT assume poem_b is better or represents a revision.
@@ -93,7 +93,7 @@ Evaluator:
         7. Produce a concise summary comparing the two poems without assuming
            improvement or deterioration.
         8. Identify any risks, losses, or regressions in EITHER poem.
-        9. Output a single JSON object exactly matching the required fields.
+        9. Return a valid EvaluatorModel structured output.
 
     task-rules: |
         - All numeric scores MUST fall within specified ranges.
@@ -103,22 +103,16 @@ Evaluator:
         - reader_score_* and persona_score_* MUST be integers 0–100.
         - persona_score_* MUST reflect how the persona-poet would rate that poem.
         - reader_score_* MUST reflect how a serious reader would rate that poem.
-        - Do NOT quote or paraphrase poem text in JSON.
-        - Do NOT add fields beyond those specified.
+        - Do NOT quote or paraphrase poem text.
 
     task-limits: |
         - No poem modification.
         - No invented lines.
         - No system-aware discourse.
-        - No text outside the JSON object.
+        - Do not add free text outside the required structured output.
 
     task-outputs: |
-        Output a single JSON object that conforms to the EvaluatorModel schema:
-        - type (fixed): "evaluator_model"
-        - persona, version_a, version_b
-        - alignment, escalation, instability, motif scores (0.0-1.0)
-        - reader_score, persona_score (0-100)
-        - summary and risks_or_regressions
+        Return a valid EvaluatorModel structured output.
 
     task-notes: |
         This task performs independent evaluation only. Any interpretation of

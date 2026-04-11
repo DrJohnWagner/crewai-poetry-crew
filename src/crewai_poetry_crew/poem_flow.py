@@ -1,279 +1,261 @@
-"""
-Flow-based orchestration for the poetry pipeline.
+"""Custom orchestration for the poetry pipeline.
 
-This module implements a Flow-based orchestrator for the poetry workflow
-that wraps the existing crew functionality while preserving execution order,
-agent-to-agent semantics, and task dependencies.
-
-The orchestrator uses PoemFlowState as the single source of truth for
-pipeline state, replacing the need for offline log reconstruction.
-
-The orchestrator maintains the exact same behavior as the sequential Crew process:
-1. Concept creation (Muse)
-2. Seed sowing (Gardener)
-3. Initial poem composition (Poet)
-4. Three iterative refinement cycles
-5. Optional evaluation and review stages
-
-Each stage includes psychological analysis, architectural review, editing, and sentinel screening.
+This module provides one explicit orchestration model: a custom orchestrator
+with state-first execution and model-validated task retries.
 """
 
+from __future__ import annotations
+
+import json
 import logging
-from typing import Dict, Any
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any
+
+from pydantic import BaseModel
+
 from crewai_poetry_crew.crew import CrewAIPoetryCrew
 from crewai_poetry_crew.flow_state import PoemFlowState
 from crewai_poetry_crew.utilities.models import (
-    MuseModel, GardenerModel, PoetModel, PsychologistModel,
-    ArchitectModel, EditorModel, SentinelModel, EvaluatorModel,
-    CriticModel, PublisherModel
+    ArchitectModel,
+    CriticModel,
+    EditorModel,
+    EvaluatorModel,
+    GardenerModel,
+    MuseModel,
+    PoetModel,
+    PublisherModel,
+    PsychologistModel,
+    SentinelModel,
 )
+from crewai_poetry_crew.utilities.runtime_config import get_runtime_config
 
 logger = logging.getLogger("crewai")
 
 
 class PoemFlowOrchestrator:
-    """
-    Flow-based orchestrator for the poetry pipeline.
-    
-    Wraps the existing CrewAIPoetryCrew workflow in a structured orchestration
-    pattern while maintaining exact execution order and task dependencies.
-    
-    Uses PoemFlowState as the single source of truth for pipeline state,
-    making state always available without offline log reconstruction.
-    """
-    
+    """Custom orchestrator with real retry semantics and state-first execution."""
+
     def __init__(self):
-        """Initialize the orchestrator with crew reference and flow state."""
         self.crew = CrewAIPoetryCrew()
         self.state = PoemFlowState()
-        self._execution_state = {}
-        self._task_history = []
-    
-    def kickoff(self, inputs: Dict[str, Any]) -> Dict[str, Any]:
-        """
-        Execute the poetry pipeline orchestration.
-        
-        Maintains the exact execution order through 8 major stages:
-        1. Foundation: Concepts & Seeds
-        2. Initial Composition: First Poem Draft
-        3-6. Refinement Iterations: Not, One, Two, Three with analysis & review
-        7. Final Evaluation
-        8. Optional Critic Review & Publishing
-        
-        Args:
-            inputs: Dictionary containing all input parameters for the pipeline
-            
-        Returns:
-            Dictionary with execution results including final models and artifacts
-        """
-        logger.info("[FLOW ORCHESTRATOR START] Poetry pipeline initialization")
-        
-        # Initialize crew logging and validation guardrails
+        self._task_history: list[dict[str, Any]] = []
+        self._config = get_runtime_config()
+        self._max_task_retries = self._config.orchestration.max_task_retries
+        self._run_dir: Path | None = None
+
+    def kickoff(self, inputs: dict[str, Any]) -> dict[str, Any]:
+        if self._config.orchestration.mode != "custom_orchestrator":
+            raise RuntimeError(
+                "Only custom_orchestrator mode is supported in this refactor. "
+                f"Configured mode: {self._config.orchestration.mode}"
+            )
+
+        run_id = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+        self.state = PoemFlowState(run_id=run_id, run_started_at=_utc_now())
         inputs = self.crew.init_logging_and_state(inputs)
-        
-        # Store inputs in orchestrator state
-        self._execution_state['inputs'] = inputs
-        self._execution_state['models'] = []
-        
+        self._initialize_run_artifacts(inputs)
+
         try:
-            # ===== STAGE 1: Concepts & Seeds (Foundation) =====
-            logger.info("[FLOW ORCHESTRATOR] Stage 1: Foundation - Concepts and Seeds")
-            self._execute_stage(['create_concepts', 'sow_seeds'])
+            self.state.advance_stage("foundation")
+            self._execute_stage(["create_concepts", "sow_seeds"])
 
-            # ===== STAGE 2: Initial Poem Composition =====
-            logger.info("[FLOW ORCHESTRATOR] Stage 2: Initial Composition - First Poem Draft")
-            self._execute_stage(['write_poem'])
+            self.state.advance_stage("initial_composition")
+            self._execute_stage(["write_poem"])
 
-            # ===== STAGE 3: Refinement Iteration "Not" =====
-            logger.info("[FLOW ORCHESTRATOR] Stage 3: Refinement Iteration - Not")
-            self._execute_refinement_cycle('not')
+            self.state.advance_stage("iteration_not")
+            self._execute_refinement_cycle("not")
 
-            # ===== STAGE 4: Refinement Iteration "One" =====
-            logger.info("[FLOW ORCHESTRATOR] Stage 4: Refinement Iteration - One")
-            self._execute_refinement_cycle('one')
+            self.state.advance_stage("iteration_one")
+            self._execute_refinement_cycle("one")
 
-            # ===== STAGE 5: Refinement Iteration "Two" =====
-            logger.info("[FLOW ORCHESTRATOR] Stage 5: Refinement Iteration - Two")
-            self._execute_refinement_cycle('two')
+            self.state.advance_stage("iteration_two")
+            self._execute_refinement_cycle("two")
 
-            # ===== STAGE 6: Refinement Iteration "Three" & Finalization =====
-            logger.info("[FLOW ORCHESTRATOR] Stage 6: Refinement Iteration - Three & Finalization")
-            self._execute_refinement_subtasks('three')
-            self._execute_stage(['finalise_poem'])
-            self._execute_optional_tasks(['evaluate_poem_three'])
+            self.state.advance_stage("iteration_three")
+            self._execute_refinement_subtasks("three")
+            self._execute_stage(["finalise_poem"])
+            self._execute_optional_tasks(["evaluate_poem_three"])
 
-            # ===== STAGE 7: Final Evaluation =====
-            logger.info("[FLOW ORCHESTRATOR] Stage 7: Final Evaluation")
-            self._execute_optional_tasks(['evaluate_poem'])
+            self.state.advance_stage("final_evaluation")
+            self._execute_optional_tasks(["evaluate_poem"])
 
-            # ===== STAGE 8: Optional Critic Review & Publishing =====
-            logger.info("[FLOW ORCHESTRATOR] Stage 8: Optional - Critic Review & Publishing")
-            self._execute_optional_tasks(['review_poem', 'publish_poem'])
-            
-            # ===== ORCHESTRATION COMPLETION =====
-            logger.info(f"[FLOW ORCHESTRATOR] Poetry pipeline completed successfully.")
-            logger.info(f"[FLOW STATE SUMMARY] {self.state.summary()}")
-            
-            # Return aggregated results
+            self.state.advance_stage("optional_publication")
+            self._execute_optional_tasks(["review_poem", "publish_poem"])
+
+            self.state.advance_stage("completed")
+            self.state.run_completed_at = _utc_now()
+            self._write_final_artifacts()
+
             return {
-                'status': 'success',
-                'state': self.state,
-                'models': self.crew.models,
-                'filename': self.crew.filename,
-                'total_outputs': len(self.crew.models),
-                'state_summary': self.state.summary(),
+                "status": "success",
+                "state": self.state,
+                "models": self.crew.models,
+                "total_outputs": len(self.crew.models),
+                "state_summary": self.state.summary(),
+                "run_dir": str(self._run_dir) if self._run_dir else None,
             }
-            
-        except Exception as e:
-            logger.error(f"[FLOW ORCHESTRATOR ERROR] Poetry pipeline failed: {e}")
+
+        except Exception:
+            self.state.advance_stage("failed")
+            self.state.run_completed_at = _utc_now()
+            self._write_final_artifacts()
             raise
-    
-    def _execute_stage(self, method_names: list) -> None:
-        """
-        Execute a list of tasks in sequence.
 
-        Args:
-            method_names: List of crew method names to execute
-        """
+    def _execute_stage(self, method_names: list[str]) -> None:
         for method_name in method_names:
-            task_method = getattr(self.crew, method_name)
-            task = task_method()
-            output = task.execute()
-            self._capture_output(output, task)
-    
+            self._execute_task_with_retries(method_name)
+
     def _execute_refinement_cycle(self, iteration: str) -> None:
-        """
-        Execute a complete refinement cycle (Psych -> Arch -> Edit -> Screen -> Revise -> Eval).
+        self._execute_stage(
+            [
+                f"psychoanalyse_poem_{iteration}",
+                f"architect_poem_{iteration}",
+                f"edit_poem_{iteration}",
+                f"screen_poem_{iteration}",
+                f"revise_poem_{iteration}",
+            ]
+        )
+        self._execute_optional_tasks([f"evaluate_poem_{iteration}"])
 
-        Args:
-            iteration: The iteration name (not, one, two, three)
-        """
-        self._execute_stage([
-            f'psychoanalyse_poem_{iteration}',
-            f'architect_poem_{iteration}',
-            f'edit_poem_{iteration}',
-            f'screen_poem_{iteration}',
-            f'revise_poem_{iteration}',
-        ])
-        self._execute_optional_tasks([f'evaluate_poem_{iteration}'])
-    
     def _execute_refinement_subtasks(self, iteration: str) -> None:
-        """
-        Execute only the refinement subtasks (Psych -> Arch -> Edit -> Screen) without revision.
+        self._execute_stage(
+            [
+                f"psychoanalyse_poem_{iteration}",
+                f"architect_poem_{iteration}",
+                f"edit_poem_{iteration}",
+                f"screen_poem_{iteration}",
+            ]
+        )
 
-        Args:
-            iteration: The iteration name
-        """
-        self._execute_stage([
-            f'psychoanalyse_poem_{iteration}',
-            f'architect_poem_{iteration}',
-            f'edit_poem_{iteration}',
-            f'screen_poem_{iteration}',
-        ])
-    
-    def _execute_optional_tasks(self, method_names: list) -> None:
-        """
-        Execute optional tasks (only if they exist on the crew).
-
-        Args:
-            method_names: List of crew method names to execute if present
-        """
+    def _execute_optional_tasks(self, method_names: list[str]) -> None:
         for method_name in method_names:
             if hasattr(self.crew, method_name):
-                task_method = getattr(self.crew, method_name)
-                task = task_method()
+                self._execute_task_with_retries(method_name)
+
+    def _execute_task_with_retries(self, method_name: str) -> None:
+        task_method = getattr(self.crew, method_name)
+
+        for attempt in range(1, self._max_task_retries + 1):
+            task = task_method()
+            expected_model = getattr(task, "output_pydantic", None)
+            if expected_model is None:
+                raise RuntimeError(f"Task '{task.name}' has no output_pydantic contract")
+
+            try:
                 output = task.execute()
-                self._capture_output(output, task)
-    
-    def _capture_output(self, output, task) -> None:
-        """
-        Capture task output using the crew's callback mechanism.
-        
-        Updates PoemFlowState with new data from each task output before
-        delegating to crew's validation and logging infrastructure.
-        
-        Args:
-            output: The task output to process
-            task: The task that was executed
-        """
-        try:
-            # Track task execution
-            self._task_history.append({
-                'task': task.name,
-                'status': 'executed',
-            })
-            
-            # Extract the pydantic model from the output
-            model = getattr(output, "pydantic", None)
-            if model is not None:
-                # Update state based on model type
+                model = self.crew.validate_output(output, expected_model)
+                self.crew.record_validated_output(task.name, model)
                 self._update_state_from_model(model, task.name)
-            
-            # Delegate to crew's output handling (which includes validation guardrails)
-            if hasattr(self.crew, 'write_output_as_json'):
-                self.crew.write_output_as_json(output)
-        except Exception as e:
-            logger.error(f"[FLOW OUTPUT ERROR] Failed to capture output from {task.name}: {e}")
-            raise
-    
-    def _update_state_from_model(self, model: Any, task_name: str) -> None:
-        """
-        Update PoemFlowState based on the model type and task name.
-        
-        Args:
-            model: The pydantic model output from the task
-            task_name: The name of the task that produced the model
-        """
-        try:
-            if isinstance(model, MuseModel):
-                self.state.update_from_muse(model)
-            elif isinstance(model, GardenerModel):
-                self.state.update_from_gardener(model)
-            elif isinstance(model, PoetModel):
-                iteration = self._extract_iteration(task_name)
-                self.state.update_from_poet(model, iteration)
-            elif isinstance(model, PsychologistModel):
-                iteration = self._extract_iteration(task_name)
-                self.state.update_from_psychologist(model, iteration)
-            elif isinstance(model, ArchitectModel):
-                iteration = self._extract_iteration(task_name)
-                self.state.update_from_architect(model, iteration)
-            elif isinstance(model, EditorModel):
-                iteration = self._extract_iteration(task_name)
-                self.state.update_from_editor(model, iteration)
-            elif isinstance(model, SentinelModel):
-                iteration = self._extract_iteration(task_name)
-                self.state.update_from_sentinel(model, iteration)
-            elif isinstance(model, EvaluatorModel):
-                self.state.update_from_evaluator(model)
-            elif isinstance(model, CriticModel):
-                self.state.update_from_critic(model)
-            elif isinstance(model, PublisherModel):
-                self.state.update_from_publisher(model)
-        except Exception as e:
-            logger.warning(f"[STATE UPDATE WARNING] Failed to update state for {type(model).__name__}: {e}")
-    
+                self.state.record_snapshot(task.name, model)
+                self._task_history.append(
+                    {
+                        "task": task.name,
+                        "attempt": attempt,
+                        "status": "success",
+                        "timestamp": _utc_now(),
+                    }
+                )
+                self._write_incremental_artifacts()
+                return
+            except Exception as exc:
+                self._task_history.append(
+                    {
+                        "task": task.name,
+                        "attempt": attempt,
+                        "status": "failed",
+                        "error": str(exc),
+                        "timestamp": _utc_now(),
+                    }
+                )
+                if attempt >= self._max_task_retries:
+                    raise RuntimeError(
+                        f"Task '{task.name}' failed validation/execution after "
+                        f"{self._max_task_retries} attempts"
+                    ) from exc
+                logger.warning(
+                    "[RETRY] %s attempt %s/%s failed: %s",
+                    task.name,
+                    attempt,
+                    self._max_task_retries,
+                    exc,
+                )
+
+    def _update_state_from_model(self, model: BaseModel, task_name: str) -> None:
+        if isinstance(model, MuseModel):
+            self.state.update_from_muse(model)
+        elif isinstance(model, GardenerModel):
+            self.state.update_from_gardener(model)
+        elif isinstance(model, PoetModel):
+            self.state.update_from_poet(model, self._extract_iteration(task_name))
+        elif isinstance(model, PsychologistModel):
+            self.state.update_from_psychologist(model, self._extract_iteration(task_name))
+        elif isinstance(model, ArchitectModel):
+            self.state.update_from_architect(model, self._extract_iteration(task_name))
+        elif isinstance(model, EditorModel):
+            self.state.update_from_editor(model, self._extract_iteration(task_name))
+        elif isinstance(model, SentinelModel):
+            self.state.update_from_sentinel(model, self._extract_iteration(task_name))
+        elif isinstance(model, EvaluatorModel):
+            self.state.update_from_evaluator(model)
+        elif isinstance(model, CriticModel):
+            self.state.update_from_critic(model)
+        elif isinstance(model, PublisherModel):
+            self.state.update_from_publisher(model)
+
     def _extract_iteration(self, task_name: str) -> str:
-        """
-        Extract iteration name from task name.
-        
-        Examples:
-            'psychoanalyse_poem_not' -> 'not'
-            'edit_poem_one' -> 'one'
-            'revise_poem_two' -> 'two'
-            'write_poem' -> 'initial'
-        
-        Args:
-            task_name: The full task name
-            
-        Returns:
-            The iteration name (not, one, two, three, or initial)
-        """
-        for iteration in ['not', 'one', 'two', 'three']:
+        for iteration in ["not", "one", "two", "three"]:
             if iteration in task_name:
                 return iteration
-        return 'initial'
+        if "finalise" in task_name:
+            return "finalise"
+        return "initial"
+
+    def _initialize_run_artifacts(self, inputs: dict[str, Any]) -> None:
+        base_dir = Path(self._config.outputs.base_dir)
+        self._run_dir = base_dir / (self.state.run_id or "run")
+        self._run_dir.mkdir(parents=True, exist_ok=True)
+
+        run_configuration = {
+            "run_id": self.state.run_id,
+            "started_at": self.state.run_started_at,
+            "runtime_config": self._config.model_dump(),
+            "inputs": inputs,
+        }
+        self._write_json("run_configuration.json", run_configuration)
+
+    def _write_incremental_artifacts(self) -> None:
+        self._write_json("stage_outputs.json", self.crew.stage_outputs)
+        self._write_json("task_trace.json", self._task_history)
+        self._write_json("state_current.json", self.state.model_dump())
+
+    def _write_final_artifacts(self) -> None:
+        self._write_incremental_artifacts()
+        self._write_json("final_state.json", self.state.model_dump())
+        self._write_json("evaluation_outputs.json", [
+            output.model_dump() for output in self.state.evaluator_outputs
+        ])
+
+        if self.state.current_poem is not None:
+            poem_lines = [self.state.current_poem.title, "", self.state.current_poem.text, ""]
+            self._write_text("final_poem.txt", "\n".join(poem_lines))
+
+    def _write_json(self, filename: str, payload: Any) -> None:
+        if self._run_dir is None:
+            return
+        path = self._run_dir / filename
+        with path.open("w", encoding="utf-8") as fh:
+            json.dump(payload, fh, indent=2)
+
+    def _write_text(self, filename: str, payload: str) -> None:
+        if self._run_dir is None:
+            return
+        path = self._run_dir / filename
+        path.write_text(payload, encoding="utf-8")
 
 
-# Alias for compatibility
 PoemFlow = PoemFlowOrchestrator
+
+
+def _utc_now() -> str:
+    return datetime.now(timezone.utc).isoformat()

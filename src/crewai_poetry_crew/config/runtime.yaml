@@ -1,0 +1,26 @@
+orchestration:
+  mode: custom_orchestrator
+  max_task_retries: 3
+
+persona:
+  id: Richard-Siken
+
+experiment:
+  prompt: "Your name is a knot I can't untie in my chest."
+  review_length: "300-500"
+  concepts: 5
+  concept_sentences: "4-6"
+  seed_sentences: "3-5"
+  architect_notes: "4-7"
+
+models:
+  primary: gemini/gemini-2.0-flash-lite
+  temperature: 0.2
+  verbose: true
+
+run:
+  evaluate: true
+  include_critic_and_publisher: false
+
+outputs:
+  base_dir: runs

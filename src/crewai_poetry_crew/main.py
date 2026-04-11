@@ -1,167 +1,98 @@
 #!/usr/bin/env python
-import os
-import sys
+
+from __future__ import annotations
+
 import json
+import sys
 import warnings
-from pathlib import Path
 from datetime import datetime
+from typing import Any
 
 from crewai_poetry_crew.crew import CrewAIPoetryCrew
 from crewai_poetry_crew.poem_flow import PoemFlow
-from .redirect import redirect_stdout, redirect_stderr
-from crewai_poetry_crew.utilities.read_personas import get_persona
-from crewai_poetry_crew.utilities.globals import GLOBAL_INPUTS
 from crewai_poetry_crew.utilities.create_logger import create_logger
-from crewai_poetry_crew.utilities.create_logger import create_log_file
 from crewai_poetry_crew.utilities.poem_event_listener import PoemEventListener
+from crewai_poetry_crew.utilities.read_personas import get_persona
+from crewai_poetry_crew.utilities.runtime_config import get_runtime_config
 
 logger = create_logger("crewai")
-_event_listener = PoemEventListener()  # registers handlers on the CrewAI event bus
-
-PROMPT = "Your name is a knot I can't untie in my chest."
-
-persona = get_persona(name="Richard-Siken")
+_event_listener = PoemEventListener()  # Registers event handlers on the CrewAI bus.
 
 warnings.filterwarnings("ignore", category=SyntaxWarning, module="pysbd")
 
-# ---------------------------------------------------------------------------
-# Base INPUTS
-# ---------------------------------------------------------------------------
 
-INPUTS = {
-    "REVIEW_LENGTH": "300-500",
-    "CONCEPTS": "5",
-    "CONCEPT_SENTENCES": "4-6",
-    "SEED_SENTENCES": "3-5",
-    "POET_NAME": persona.name,
-    "POET_DESCRIPTION": persona.description,
-    "POET_AGENT": persona.poet_agent,
-    "POET_TASK": persona.poet_task,
-    "PSYCHOLOGIST_AGENT": persona.psychologist_agent,
-    "PSYCHOLOGIST_TASK": persona.psychologist_task,
-    "ARCHITECT_AGENT": persona.architect_agent,
-    "ARCHITECT_TASK": persona.architect_task,
-    "EDITOR_AGENT": persona.editor_agent,
-    "EDITOR_TASK": persona.editor_task,
-    "PROMPT": PROMPT,
-}
+def build_inputs(extra: dict[str, Any] | None = None) -> dict[str, Any]:
+    """Build runtime inputs from externalized configuration."""
+    config = get_runtime_config()
+    persona = get_persona(name=config.persona.id)
 
-# Merge in the agent model JSON examples
-INPUTS |= GLOBAL_INPUTS
-
-# Configuration flag: Use Flow-based orchestration (True) or Crew-based (False)
-USE_FLOW = os.getenv("USE_FLOW", "false").lower() in ("true", "1", "yes")
-
-def run():
-    """
-    Run the poetry pipeline.
-    
-    Uses Flow-based orchestration by default, with option to fall back to Crew.
-    Set USE_FLOW environment variable to control orchestration method.
-    """
-    inputs = INPUTS | {
-        "topic": "AI LLMs",
+    inputs = {
+        "REVIEW_LENGTH": config.experiment.review_length,
+        "CONCEPTS": str(config.experiment.concepts),
+        "CONCEPT_SENTENCES": config.experiment.concept_sentences,
+        "SEED_SENTENCES": config.experiment.seed_sentences,
+        "ARCHITECT_NOTES": config.experiment.architect_notes,
+        "POET_NAME": persona.name,
+        "POET_DESCRIPTION": persona.description,
+        "POET_AGENT": persona.poet_agent,
+        "POET_TASK": persona.poet_task,
+        "PSYCHOLOGIST_AGENT": persona.psychologist_agent,
+        "PSYCHOLOGIST_TASK": persona.psychologist_task,
+        "ARCHITECT_AGENT": persona.architect_agent,
+        "ARCHITECT_TASK": persona.architect_task,
+        "EDITOR_AGENT": persona.editor_agent,
+        "EDITOR_TASK": persona.editor_task,
+        "PROMPT": config.experiment.prompt,
         "current_year": str(datetime.now().year),
     }
 
-    try:
-        filename = create_log_file(name="crewai", suffix=".out")
-        with open(filename, "w") as f:
-            with redirect_stdout(f), redirect_stderr(f):
-                if USE_FLOW:
-                    logger.info("[MAIN] Using Flow-based orchestration")
-                    result = PoemFlow().kickoff(inputs=inputs)
-                    logger.info(f"Flow execution completed: {result}")
-                    print(f"\nFlow Output:\n{result}\n", file=sys.stderr)
-                else:
-                    logger.info("[MAIN] Using Crew-based orchestration")
-                    result = CrewAIPoetryCrew().crew().kickoff(inputs=inputs)
-                    logger.info(f"Crew execution completed: {result}")
-                    print(f"\nCrew Output:\n{result.raw}\n", file=sys.stderr)
-                    print(f"\nToken Usage:\n{result.token_usage}\n", file=sys.stderr)
-    except Exception as e:
-        logger.error(f"Execution failed: {e}")
-        raise Exception(f"An error occurred while running the pipeline: {e}")
-
-def train():
-    """
-    Train the crew for a given number of iterations.
-    
-    Note: Training is only supported with Crew-based orchestration.
-    """
-    if USE_FLOW:
-        logger.warning("[MAIN] Training is not yet supported with Flow orchestration. Using Crew instead.")
-    
-    inputs = INPUTS | {
-        "topic": "AI LLMs",
-        "current_year": str(datetime.now().year),
-    }
-    try:
-        CrewAIPoetryCrew().crew().train(
-            n_iterations=int(sys.argv[1]),
-            filename=sys.argv[2],
-            inputs=inputs,
-        )
-    except Exception as e:
-        raise Exception(f"An error occurred while training the crew: {e}")
+    if extra:
+        inputs.update(extra)
+    return inputs
 
 
-def replay():
-    """
-    Replay the crew execution from a specific task.
-    
-    Note: Replay is only supported with Crew-based orchestration.
-    """
-    if USE_FLOW:
-        raise NotImplementedError("Replay is not yet supported with Flow orchestration.")
-    
-    try:
-        CrewAIPoetryCrew().crew().replay(task_id=sys.argv[1])
-    except Exception as e:
-        raise Exception(f"An error occurred while replaying the crew: {e}")
+def run() -> dict[str, Any]:
+    """Run the configured poetry pipeline via the custom orchestrator."""
+    result = PoemFlow().kickoff(inputs=build_inputs())
+    logger.info("Pipeline completed. Artifacts: %s", result.get("run_dir"))
+    return result
 
 
-def test():
-    """
-    Test the crew execution and returns the results.
-    """
-    inputs = INPUTS | {
-        "topic": "AI LLMs",
-        "current_year": str(datetime.now().year),
-    }
-
-    try:
-        CrewAIPoetryCrew().crew().test(
-            n_iterations=int(sys.argv[1]),
-            eval_llm=sys.argv[2],
-            inputs=inputs,
-        )
-    except Exception as e:
-        raise Exception(f"An error occurred while testing the crew: {e}")
+def train() -> None:
+    """CrewAI train entrypoint (kept for script compatibility)."""
+    CrewAIPoetryCrew().crew().train(
+        n_iterations=int(sys.argv[1]),
+        filename=sys.argv[2],
+        inputs=build_inputs(),
+    )
 
 
-def run_with_trigger():
-    """
-    Run the crew with trigger payload.
-    """
-    import json as _json
+def replay() -> None:
+    """CrewAI replay entrypoint (kept for script compatibility)."""
+    CrewAIPoetryCrew().crew().replay(task_id=sys.argv[1])
 
+
+def test() -> None:
+    """CrewAI test entrypoint (kept for script compatibility)."""
+    CrewAIPoetryCrew().crew().test(
+        n_iterations=int(sys.argv[1]),
+        eval_llm=sys.argv[2],
+        inputs=build_inputs(),
+    )
+
+
+def run_with_trigger() -> dict[str, Any]:
+    """Run the pipeline with a trigger payload passed via CLI argument."""
     if len(sys.argv) < 2:
-        raise Exception("No trigger payload provided. Please provide JSON payload as argument.")
+        raise RuntimeError("No trigger payload provided. Supply JSON payload as argument.")
 
     try:
-        trigger_payload = _json.loads(sys.argv[1])
-    except _json.JSONDecodeError:
-        raise Exception("Invalid JSON payload provided as argument")
+        trigger_payload = json.loads(sys.argv[1])
+    except json.JSONDecodeError as exc:
+        raise RuntimeError("Invalid JSON payload provided as argument") from exc
 
-    inputs = INPUTS | {
-        "crewai_trigger_payload": trigger_payload,
-        "topic": "",
-        "current_year": "",
-    }
-
-    try:
-        result = CrewAIPoetryCrew().crew().kickoff(inputs=inputs)
-        return result
-    except Exception as e:
-        raise Exception(f"An error occurred while running the crew with trigger: {e}")
+    return PoemFlow().kickoff(
+        inputs=build_inputs(extra={
+            "crewai_trigger_payload": trigger_payload,
+        })
+    )

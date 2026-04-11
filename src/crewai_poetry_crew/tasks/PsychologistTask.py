@@ -9,7 +9,7 @@ def PsychologistTask(
     agent: Agent,
     task_name: str,
     context: List[Task],
-    callback: Callable[[Any], None],
+    callback: Callable[[Any], None] | None = None,
     verbose: bool = False,
     save_description: bool = False
 ) -> Task:

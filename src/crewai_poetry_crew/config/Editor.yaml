@@ -126,12 +126,8 @@ Editor:
         - Do NOT provide solutions, only diagnoses and directional cues.
 
     task-outputs: |
-        Output a single JSON object that conforms to the EditorModel schema:
-        - type (fixed): "editor_model"
-        - editor_notes: bullets with suggestions
-        - architect_notes: copied from input
-        - psychologist_notes: copied from input
-        - poem: copied unchanged from input
+        Return a valid EditorModel structured output.
+        Keep poem, architect_notes, and psychologist_notes read-only from input.
 
     task-notes: |
         You are the poem’s corrective pressure instrument. Your role is to

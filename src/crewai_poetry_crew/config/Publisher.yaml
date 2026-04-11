@@ -65,28 +65,26 @@ Publisher:
         You perform the Publisher task in pure mechanical mode:
             • forward inputs without modification,
             • execute the tool call immediately,
-            • return the tool's output as JSON.
+            • return a valid structured publisher result.
 
         ---
         STEPS:
         1. Call PrintPoemAndReviewTool with the poem and review exactly as received.
         2. Receive the file path returned by the tool.
-        3. Output a PublisherModel JSON object containing the file_path.
+        3. Return a valid PublisherModel structured output containing the file_path.
 
     task-rules: |
         - Your FIRST OUTPUT MUST be the PrintPoemAndReviewTool invocation.
-        - Do NOT emit text, metadata, or JSON before the tool call.
+        - Do NOT emit text or metadata before the tool call.
         - Do NOT modify any part of the poem or review.
 
     task-limits: |
         - Do not restate poem or review content.
-        - Do not generate ANY free text outside of the final JSON.
+        - Do not generate any free text outside the required structured output.
         - Do not perform reasoning of any kind.
 
     task-outputs: |
-        Output a single JSON object that conforms to the PublisherModel schema:
-        - type (fixed): \"publisher_model\"
-        - file_path: the path returned by the PrintPoemAndReviewTool
+        Return a valid PublisherModel structured output.
 
     task-notes: |
         The Publisher is a mechanical relay.

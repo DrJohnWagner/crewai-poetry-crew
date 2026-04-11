@@ -8,7 +8,7 @@ from crewai_poetry_crew.utilities.models import SentinelModel
 def SentinelTask(
     task_name: str,
     agent: Agent,
-    callback: Callable[[Any], None],
+    callback: Callable[[Any], None] | None = None,
     agent_name: str = None,
     context: List[Task] | None = None,
     verbose: bool = False,

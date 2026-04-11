@@ -78,9 +78,7 @@ Critic:
              – thematic or philosophical stakes
         3. Compose a review of {REVIEW_LENGTH} words.
         4. Create a publication-appropriate title.
-        5. Output a CriticModel JSON object containing:
-             – review_title
-             – review_text
+        5. Return a valid CriticModel structured output.
 
     task-rules: |
         - Interpret; do NOT edit the poem.
@@ -92,12 +90,10 @@ Critic:
         - Do not write fewer than {REVIEW_LENGTH} words.
         - Do not propose revisions to the poem.
         - Do not include meta-commentary or system references.
-        - Do not output anything outside the JSON object.
+        - Do not output anything outside the required structured output.
 
     task-outputs: |
-        Output a single JSON object that conforms to the CriticModel schema:
-        - type (fixed): "critic_model"
-        - review: object with title and body (literary analysis, no editing suggestions)
+        Return a valid CriticModel structured output.
 
     task-notes: |
         The review should stand alone as a piece of literary criticism:

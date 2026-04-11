@@ -177,14 +177,10 @@ Poet:
 
     task-outputs:
         write-poem: |
-            Output a single PoetModel JSON object:
-            - type (fixed): "poet_model"
-            - poem: newly created poem with title, text, and version = 0
+            Return a valid PoetModel structured output with poem.version = 0.
 
         default: |
-            Output a single PoetModel JSON object:
-            - type (fixed): "poet_model"
-            - poem: revised poem with title, text, and version incremented by 1
+            Return a valid PoetModel structured output with poem.version incremented by 1.
 
     task-notes:
         write-poem: "Start from the seed's pressure, not its words."

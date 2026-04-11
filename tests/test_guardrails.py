@@ -18,16 +18,16 @@ from crewai_poetry_crew.utilities.models import (
 
 
 ALL_MODEL_TYPES = [
-    ("muse", MuseModel),
-    ("gardener", GardenerModel),
-    ("poet", PoetModel),
-    ("psychologist", PsychologistModel),
-    ("architect", ArchitectModel),
-    ("editor", EditorModel),
-    ("sentinel", SentinelModel),
-    ("evaluator", EvaluatorModel),
-    ("critic", CriticModel),
-    ("publisher", PublisherModel),
+    (MuseModel.__name__, MuseModel),
+    (GardenerModel.__name__, GardenerModel),
+    (PoetModel.__name__, PoetModel),
+    (PsychologistModel.__name__, PsychologistModel),
+    (ArchitectModel.__name__, ArchitectModel),
+    (EditorModel.__name__, EditorModel),
+    (SentinelModel.__name__, SentinelModel),
+    (EvaluatorModel.__name__, EvaluatorModel),
+    (CriticModel.__name__, CriticModel),
+    (PublisherModel.__name__, PublisherModel),
 ]
 
 

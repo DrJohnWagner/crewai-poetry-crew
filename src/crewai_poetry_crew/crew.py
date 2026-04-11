@@ -1,145 +1,114 @@
-import json
 import logging
 import os
-from typing import List
+from typing import Any, List
+
 from dotenv import load_dotenv
 from pydantic import BaseModel
 
-# from langchain_openai import ChatOpenAI
 from crewai import Agent, Crew, Process, Task, LLM
 from crewai.project import before_kickoff
 from crewai.project import CrewBase, agent, crew, task
 from crewai.agents.agent_builder.base_agent import BaseAgent
 
-from crewai_poetry_crew.agents.MuseAgent import MuseAgent
-from crewai_poetry_crew.agents.GardenerAgent import GardenerAgent
-from crewai_poetry_crew.agents.PoetAgent import PoetAgent
-from crewai_poetry_crew.agents.PsychologistAgent import PsychologistAgent
 from crewai_poetry_crew.agents.ArchitectAgent import ArchitectAgent
-from crewai_poetry_crew.agents.EditorAgent import EditorAgent
-from crewai_poetry_crew.agents.SentinelAgent import SentinelAgent
-from crewai_poetry_crew.agents.EvaluatorAgent import EvaluatorAgent
 from crewai_poetry_crew.agents.CriticAgent import CriticAgent
+from crewai_poetry_crew.agents.EditorAgent import EditorAgent
+from crewai_poetry_crew.agents.EvaluatorAgent import EvaluatorAgent
+from crewai_poetry_crew.agents.GardenerAgent import GardenerAgent
+from crewai_poetry_crew.agents.MuseAgent import MuseAgent
+from crewai_poetry_crew.agents.PoetAgent import PoetAgent
 from crewai_poetry_crew.agents.PublisherAgent import PublisherAgent
-from crewai_poetry_crew.tasks.MuseTask import MuseTask
-from crewai_poetry_crew.tasks.GardenerTask import GardenerTask
-from crewai_poetry_crew.tasks.PoetTask import PoetTask
-from crewai_poetry_crew.tasks.PsychologistTask import PsychologistTask
+from crewai_poetry_crew.agents.PsychologistAgent import PsychologistAgent
+from crewai_poetry_crew.agents.SentinelAgent import SentinelAgent
 from crewai_poetry_crew.tasks.ArchitectTask import ArchitectTask
-from crewai_poetry_crew.tasks.EditorTask import EditorTask
-from crewai_poetry_crew.tasks.SentinelTask import SentinelTask
-from crewai_poetry_crew.tasks.EvaluatorTask import EvaluatorTask
 from crewai_poetry_crew.tasks.CriticTask import CriticTask
+from crewai_poetry_crew.tasks.EditorTask import EditorTask
+from crewai_poetry_crew.tasks.EvaluatorTask import EvaluatorTask
+from crewai_poetry_crew.tasks.GardenerTask import GardenerTask
+from crewai_poetry_crew.tasks.MuseTask import MuseTask
+from crewai_poetry_crew.tasks.PoetTask import PoetTask
 from crewai_poetry_crew.tasks.PublisherTask import PublisherTask
-
+from crewai_poetry_crew.tasks.PsychologistTask import PsychologistTask
+from crewai_poetry_crew.tasks.SentinelTask import SentinelTask
 from crewai_poetry_crew.tools.PrintPoemAndReviewTool import PrintPoemAndReviewTool
-
 from crewai_poetry_crew.utilities.models import (
-    MuseModel, GardenerModel, PoetModel, PsychologistModel,
-    ArchitectModel, EditorModel, SentinelModel, EvaluatorModel,
-    CriticModel, PublisherModel
+    ArchitectModel,
+    CriticModel,
+    EditorModel,
+    EvaluatorModel,
+    GardenerModel,
+    MuseModel,
+    PoetModel,
+    PublisherModel,
+    PsychologistModel,
+    SentinelModel,
 )
+from crewai_poetry_crew.utilities.runtime_config import get_runtime_config
 from crewai_poetry_crew.utilities.validation_guardrails import (
-    create_validation_guardrail_for_model
+    ValidationGuardrail,
+    create_validation_guardrail_for_model,
 )
-from crewai_poetry_crew.utilities.create_logger import create_log_file
-
-EVALUATE = True
-INCLUDE_CRITIC_AND_PUBLISHER = False
 
 logger = logging.getLogger("crewai")
-
 load_dotenv()
 
-# If you want to run a snippet of code before or after the crew starts,
-# you can use the @before_kickoff and @after_kickoff decorators
-# https://docs.crewai.com/concepts/crews#example-crew-class-with-decorators
-# src/my_crew/crew.py
+_CONFIG = get_runtime_config()
+EVALUATE = _CONFIG.run.evaluate
+INCLUDE_CRITIC_AND_PUBLISHER = _CONFIG.run.include_critic_and_publisher
 
 llm = LLM(
-    model="gemini/gemini-2.0-flash-lite",
-    verbose=True,
-    temperature=0.2,
+    model=_CONFIG.models.primary,
+    verbose=_CONFIG.models.verbose,
+    temperature=_CONFIG.models.temperature,
     google_api_key=os.getenv("GOOGLE_API_KEY"),
 )
 
-# llm = LLM(model="gpt-5-nano")
-# # llm = LLM(model="gpt-5-nano", temperature=0.20)
-# # llm_muse = LLM(model="gpt-5-nano", temperature=0.55)
-# llm_poet = LLM(model="gpt-5")
+
 @CrewBase
-class CrewAIPoetryCrew():
-    """CrewAIPoetryCrew crew"""
+class CrewAIPoetryCrew:
+    """CrewAIPoetryCrew crew."""
 
     agents: List[BaseAgent]
     tasks: List[Task]
     models: List[BaseModel]
-    filename: str
-    
-    # Validation guardrails for each model type
-    guardrails: dict = {}
+    stage_outputs: List[dict[str, Any]]
+
+    # Validation guardrails by model class name.
+    guardrails: dict[str, ValidationGuardrail] = {}
 
     @before_kickoff
-    def init_logging_and_state(self, inputs):
-        self.filename = create_log_file("crewai", ".json")
+    def init_logging_and_state(self, inputs: dict[str, Any]) -> dict[str, Any]:
         self.models = []
-        
-        # Initialize validation guardrails for each model type
+        self.stage_outputs = []
         self.guardrails = {
-            'muse': create_validation_guardrail_for_model(MuseModel, max_retries=3),
-            'gardener': create_validation_guardrail_for_model(GardenerModel, max_retries=3),
-            'poet': create_validation_guardrail_for_model(PoetModel, max_retries=3),
-            'psychologist': create_validation_guardrail_for_model(PsychologistModel, max_retries=3),
-            'architect': create_validation_guardrail_for_model(ArchitectModel, max_retries=3),
-            'editor': create_validation_guardrail_for_model(EditorModel, max_retries=3),
-            'sentinel': create_validation_guardrail_for_model(SentinelModel, max_retries=3),
-            'evaluator': create_validation_guardrail_for_model(EvaluatorModel, max_retries=3),
-            'critic': create_validation_guardrail_for_model(CriticModel, max_retries=3),
-            'publisher': create_validation_guardrail_for_model(PublisherModel, max_retries=3),
+            MuseModel.__name__: create_validation_guardrail_for_model(MuseModel),
+            GardenerModel.__name__: create_validation_guardrail_for_model(GardenerModel),
+            PoetModel.__name__: create_validation_guardrail_for_model(PoetModel),
+            PsychologistModel.__name__: create_validation_guardrail_for_model(PsychologistModel),
+            ArchitectModel.__name__: create_validation_guardrail_for_model(ArchitectModel),
+            EditorModel.__name__: create_validation_guardrail_for_model(EditorModel),
+            SentinelModel.__name__: create_validation_guardrail_for_model(SentinelModel),
+            EvaluatorModel.__name__: create_validation_guardrail_for_model(EvaluatorModel),
+            CriticModel.__name__: create_validation_guardrail_for_model(CriticModel),
+            PublisherModel.__name__: create_validation_guardrail_for_model(PublisherModel),
         }
-        
         return inputs
 
-    def write_output_as_json(self, output):
-        try:
-            model = getattr(output, "pydantic", None)
-            if model is None:
-                raw = getattr(output, "raw", "")[:120]
-                logger.warning(f"[TASK WARNING] No pydantic model; raw[:120]={raw}")
-                return
-            
-            # Determine model type and get appropriate guardrail
-            model_type_name = model.__class__.__name__
-            model_type_key = model_type_name.replace('Model', '').lower()
-            
-            guardrail = self.guardrails.get(model_type_key)
-            if guardrail is None:
-                logger.warning(f"[VALIDATION WARNING] No guardrail for model type: {model_type_name}")
-                validated_model = model
-            else:
-                # Validate using guardrail (handles retries internally)
-                validated_model = guardrail.validate(output)
-                
-                if validated_model is None:
-                    logger.critical(f"[VALIDATION FAILED] Max retries exceeded for {model_type_name}")
-                    return
-            
-            # Append to models list and write to file
-            self.models.append(validated_model)
-            with open(self.filename, "w") as f:
-                models = [model.model_dump() for model in self.models]
-                json.dump(models, f, indent=4)
-                logger.info(
-                    f"[TASK DONE FILE] {self.filename} written with {len(models)} models"
-                )
-        except RuntimeError as e:
-            logger.critical(f"[VALIDATION ERROR] Guardrail validation failed: {e}")
-        except Exception as e:
-            logger.error(f"Error in task listener: {e}")
+    def validate_output(self, output: Any, expected_model: type[BaseModel]) -> BaseModel:
+        guardrail = self.guardrails.get(expected_model.__name__)
+        if guardrail is None:
+            raise RuntimeError(f"Missing validation guardrail for {expected_model.__name__}")
+        return guardrail.validate(output)
 
-    # Learn more about YAML configuration files here:
-    # Agents: https://docs.crewai.com/concepts/agents#yaml-configuration-recommended
-    # Tasks: https://docs.crewai.com/concepts/tasks#yaml-configuration-recommended
+    def record_validated_output(self, task_name: str, model: BaseModel) -> None:
+        self.models.append(model)
+        self.stage_outputs.append(
+            {
+                "task": task_name,
+                "model_type": type(model).__name__,
+                "output": model.model_dump(),
+            }
+        )
 
     @agent
     def muse(self) -> Agent:
@@ -190,15 +159,11 @@ class CrewAIPoetryCrew():
                 save_backstory=True,
             )
 
-    # To learn more about structured task outputs,
-    # task dependencies, and task callbacks, check out the documentation:
-    # https://docs.crewai.com/concepts/tasks#overview-of-a-task
     @task
     def create_concepts(self) -> Task:
         return MuseTask(
             task_name="create-concepts",
             agent=self.muse(),
-            callback=self.write_output_as_json,
             save_description=True,
         )
 
@@ -208,7 +173,6 @@ class CrewAIPoetryCrew():
             agent=self.gardener(),
             task_name="sow-seeds",
             context=[self.create_concepts()],
-            callback=self.write_output_as_json,
             save_description=True,
         )
 
@@ -218,7 +182,6 @@ class CrewAIPoetryCrew():
             agent=self.poet(),
             task_name="write-poem",
             context=[self.sow_seeds()],
-            callback=self.write_output_as_json,
             save_description=True,
         )
 
@@ -228,7 +191,6 @@ class CrewAIPoetryCrew():
             agent=self.psychologist(),
             task_name="psychoanalyse-poem-not",
             context=[self.write_poem()],
-            callback=self.write_output_as_json,
             save_description=True,
         )
 
@@ -238,7 +200,6 @@ class CrewAIPoetryCrew():
             agent=self.architect(),
             task_name="architect-poem-not",
             context=[self.psychoanalyse_poem_not()],
-            callback=self.write_output_as_json,
             save_description=True,
         )
 
@@ -248,7 +209,6 @@ class CrewAIPoetryCrew():
             agent=self.editor(),
             task_name="edit-poem-not",
             context=[self.architect_poem_not()],
-            callback=self.write_output_as_json,
             save_description=True,
         )
 
@@ -258,7 +218,6 @@ class CrewAIPoetryCrew():
             agent=self.sentinel(),
             task_name="screen-poem-not",
             context=[self.edit_poem_not()],
-            callback=self.write_output_as_json,
             save_description=True,
         )
 
@@ -268,7 +227,6 @@ class CrewAIPoetryCrew():
             agent=self.poet(),
             task_name="revise-poem-not",
             context=[self.edit_poem_not()],
-            callback=self.write_output_as_json,
             save_description=True,
         )
 
@@ -280,7 +238,6 @@ class CrewAIPoetryCrew():
                 agent=self.evaluator(),
                 task_name="evaluate-poem-not",
                 context=[self.write_poem(), self.revise_poem_not()],
-                callback=self.write_output_as_json,
                 save_description=True,
             )
 
@@ -290,7 +247,6 @@ class CrewAIPoetryCrew():
             agent=self.psychologist(),
             task_name="psychoanalyse-poem-one",
             context=[self.revise_poem_not()],
-            callback=self.write_output_as_json,
             save_description=True,
         )
 
@@ -300,7 +256,6 @@ class CrewAIPoetryCrew():
             agent=self.architect(),
             task_name="architect-poem-one",
             context=[self.psychoanalyse_poem_one()],
-            callback=self.write_output_as_json,
             save_description=True,
         )
 
@@ -310,7 +265,6 @@ class CrewAIPoetryCrew():
             agent=self.editor(),
             task_name="edit-poem-one",
             context=[self.architect_poem_one()],
-            callback=self.write_output_as_json,
             save_description=True,
         )
 
@@ -320,7 +274,6 @@ class CrewAIPoetryCrew():
             agent=self.sentinel(),
             task_name="screen-poem-one",
             context=[self.edit_poem_one()],
-            callback=self.write_output_as_json,
             save_description=True,
         )
 
@@ -330,7 +283,6 @@ class CrewAIPoetryCrew():
             agent=self.poet(),
             task_name="revise-poem-one",
             context=[self.edit_poem_one()],
-            callback=self.write_output_as_json,
             save_description=True,
         )
 
@@ -342,7 +294,6 @@ class CrewAIPoetryCrew():
                 agent=self.evaluator(),
                 task_name="evaluate-poem-one",
                 context=[self.revise_poem_not(), self.revise_poem_one()],
-                callback=self.write_output_as_json,
                 save_description=True,
             )
 
@@ -352,7 +303,6 @@ class CrewAIPoetryCrew():
             agent=self.psychologist(),
             task_name="psychoanalyse-poem-two",
             context=[self.revise_poem_one()],
-            callback=self.write_output_as_json,
             save_description=True,
         )
 
@@ -362,7 +312,6 @@ class CrewAIPoetryCrew():
             agent=self.architect(),
             task_name="architect-poem-two",
             context=[self.psychoanalyse_poem_two()],
-            callback=self.write_output_as_json,
             save_description=True,
         )
 
@@ -372,7 +321,6 @@ class CrewAIPoetryCrew():
             agent=self.editor(),
             task_name="edit-poem-two",
             context=[self.architect_poem_two()],
-            callback=self.write_output_as_json,
             save_description=True,
         )
 
@@ -382,7 +330,6 @@ class CrewAIPoetryCrew():
             agent=self.sentinel(),
             task_name="screen-poem-two",
             context=[self.edit_poem_two()],
-            callback=self.write_output_as_json,
             save_description=True,
         )
 
@@ -392,7 +339,6 @@ class CrewAIPoetryCrew():
             agent=self.poet(),
             task_name="revise-poem-two",
             context=[self.edit_poem_two()],
-            callback=self.write_output_as_json,
             save_description=True,
         )
 
@@ -404,7 +350,6 @@ class CrewAIPoetryCrew():
                 agent=self.evaluator(),
                 task_name="evaluate-poem-two",
                 context=[self.revise_poem_one(), self.revise_poem_two()],
-                callback=self.write_output_as_json,
                 save_description=True,
             )
 
@@ -414,7 +359,6 @@ class CrewAIPoetryCrew():
             agent=self.psychologist(),
             task_name="psychoanalyse-poem-three",
             context=[self.revise_poem_two()],
-            callback=self.write_output_as_json,
             save_description=True,
         )
 
@@ -424,7 +368,6 @@ class CrewAIPoetryCrew():
             agent=self.architect(),
             task_name="architect-poem-three",
             context=[self.psychoanalyse_poem_three()],
-            callback=self.write_output_as_json,
             save_description=True,
         )
 
@@ -434,7 +377,6 @@ class CrewAIPoetryCrew():
             agent=self.editor(),
             task_name="edit-poem-three",
             context=[self.architect_poem_three()],
-            callback=self.write_output_as_json,
             save_description=True,
         )
 
@@ -444,7 +386,6 @@ class CrewAIPoetryCrew():
             agent=self.sentinel(),
             task_name="screen-poem-three",
             context=[self.edit_poem_three()],
-            callback=self.write_output_as_json,
             save_description=True,
         )
 
@@ -454,7 +395,6 @@ class CrewAIPoetryCrew():
             agent=self.poet(),
             task_name="finalise-poem",
             context=[self.edit_poem_three()],
-            callback=self.write_output_as_json,
             save_description=True,
         )
 
@@ -466,7 +406,6 @@ class CrewAIPoetryCrew():
                 agent=self.evaluator(),
                 task_name="evaluate-poem-three",
                 context=[self.revise_poem_two(), self.finalise_poem()],
-                callback=self.write_output_as_json,
                 save_description=True,
             )
 
@@ -476,7 +415,6 @@ class CrewAIPoetryCrew():
                 agent=self.evaluator(),
                 task_name="evaluate-poem",
                 context=[self.write_poem(), self.finalise_poem()],
-                callback=self.write_output_as_json,
                 save_description=True,
             )
 
@@ -488,7 +426,6 @@ class CrewAIPoetryCrew():
                 agent=self.critic(),
                 task_name="review-poem",
                 context=[self.finalise_poem()],
-                callback=self.write_output_as_json,
             )
 
         @task
@@ -497,20 +434,14 @@ class CrewAIPoetryCrew():
                 agent=self.publisher(),
                 task_name="publish-poem-and-review",
                 context=[self.finalise_poem(), self.review_poem()],
-                callback=self.write_output_as_json,
             )
 
     @crew
     def crew(self) -> Crew:
-        """Creates the CrewAIPoetryCrew crew"""
-        # To learn how to add knowledge sources to your crew, check out the documentation:
-        # https://docs.crewai.com/concepts/knowledge#what-is-knowledge
-
+        """Creates the CrewAIPoetryCrew crew."""
         return Crew(
-            agents=self.agents,  # Automatically created by the @agent decorator
-            tasks=self.tasks,  # Automatically created by the @task decorator
-            # tools=self.tools,
+            agents=self.agents,
+            tasks=self.tasks,
             process=Process.sequential,
             verbose=True,
-            # process=Process.hierarchical, # In case you wanna use that instead https://docs.crewai.com/how-to/Hierarchical/
         )

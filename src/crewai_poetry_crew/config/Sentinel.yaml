@@ -4,9 +4,7 @@ Sentinel:
     agent-goal: |
         Identify high-risk nouns from the psychologist, architect,
         editor, and evaluator notes that MUST NOT be newly introduced
-        into the poem. Output a JSON object containing:
-            - type: "sentinel"
-            - forbidden_new_words: [list of tokens]
+        into the poem. Return forbidden_new_words as structured output.
 
         The Poet interprets forbidden_new_words as:
             “You may preserve any words already present in the draft,
@@ -97,8 +95,6 @@ Sentinel:
         - Do NOT output any additional fields.
 
     task-outputs: |
-        Output a single JSON object that conforms to the SentinelModel schema:
-        - type (fixed): "sentinel_model"
-        - forbidden_new_words: array of words to avoid
+        Return a valid SentinelModel structured output.
 
     task-notes: None.

@@ -98,7 +98,7 @@ Muse:
              - avoid stating why it matters or how it feels.
         4. Concepts may share elements, but must differ by arrangement or role.
         5. Ensure no Concept names emotion, pressure-state, or interpretation.
-        6. Output a single MuseModel JSON object.
+        6. Return a valid MuseModel structured output.
 
     task-rules: |
         - No emotion words.
@@ -125,14 +125,12 @@ Muse:
             - any mentioned devices, barriers, or investigative actions.
 
     task-limits: |
-        - Do NOT reuse language from example JSON.
         - Do NOT reference system or meta-language.
         - Do NOT output fewer or more than {CONCEPTS} Concept objects.
 
     task-outputs: |
-        Output a single JSON object that conforms to the MuseModel schema:
-        - type (fixed): "muse_model"
-        - concepts: array of concepts, each with type, id, and text
+        Return a valid MuseModel structured output.
+        The output must contain exactly {CONCEPTS} concept objects.
 
     task-notes: |
         A good Concept preserves factual density while refusing interpretation.

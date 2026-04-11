@@ -71,7 +71,6 @@ def test_flow_has_poem_flow_state(flow):
 
 
 def test_flow_initial_history_empty(flow):
-    assert flow._execution_state == {}
     assert flow._task_history == []
 
 
@@ -81,7 +80,7 @@ def test_flow_initial_history_empty(flow):
     ("revise_poem_two", "two"),
     ("architect_poem_three", "three"),
     ("write_poem", "initial"),
-    ("finalise_poem", "initial"),
+    ("finalise_poem", "finalise"),
 ])
 def test_extract_iteration(flow, task_name, expected_iteration):
     assert flow._extract_iteration(task_name) == expected_iteration

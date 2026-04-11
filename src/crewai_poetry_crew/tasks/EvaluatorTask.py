@@ -1,7 +1,6 @@
 from crewai import Task, Agent
 from typing import Callable, Any, List
 
-from crewai_poetry_crew.utilities.globals import CONCEPTS
 from crewai_poetry_crew.utilities.models import EvaluatorModel
 from crewai_poetry_crew.utilities.save_to_file import save_to_file
 from crewai_poetry_crew.utilities.load_template import load_task_template
@@ -9,7 +8,7 @@ from crewai_poetry_crew.utilities.load_template import load_task_template
 def EvaluatorTask(
     task_name: str,
     agent: Agent,
-    callback: Callable[[Any], None],
+    callback: Callable[[Any], None] | None = None,
     agent_name: str = None,
     context: List[Task] | None = None,
     verbose: bool = False,
