@@ -1,107 +1,189 @@
-# CrewaiPoetryCrew Crew
+# CrewAI Poetry Pipeline
 
-Welcome to the CrewaiPoetryCrew Crew project, powered by [crewAI](https://crewai.com). This template is designed to help you set up a multi-agent AI system with ease, leveraging the powerful and flexible framework provided by crewAI. Our goal is to enable your agents to collaborate effectively on complex tasks, maximizing their collective intelligence and capabilities.
+An experimental multi-agent research pipeline that models the process of writing and refining a poem. Ten specialised agents collaborate across four iterative refinement cycles, each contributing analysis, structural critique, editorial notes, and evaluation before the poem is finalised.
 
-## Installation
-
-Ensure you have Python >=3.10 <3.14 installed on your system. This project uses [UV](https://docs.astral.sh/uv/) for dependency management and package handling, offering a seamless setup and execution experience.
-
-First, if you haven't already, install uv:
-
-```bash
-pip install uv
-```
-
-Next, navigate to your project directory and install the dependencies:
-
-(Optional) Lock the dependencies and install them by using the CLI command:
-```bash
-crewai install
-```
-### Customizing
-
-**Add your `OPENAI_API_KEY` into the `.env` file**
-
-- Modify `src/crewai_poetry_crew/config/agents.yaml` to define your agents
-- Modify `src/crewai_poetry_crew/config/tasks.yaml` to define your tasks
-- Modify `src/crewai_poetry_crew/crew.py` to add your own logic, tools and specific args
-- Modify `src/crewai_poetry_crew/main.py` to add custom inputs for your agents and tasks
-
-## Running the Project
-
-To kickstart your crew of AI agents and begin task execution, run this from the root folder of your project:
-
-```bash
-$ crewai run
-```
-
-This command initializes the crewai-poetry-crew Crew, assembling the agents and assigning them tasks as defined in your configuration.
-
-This example, unmodified, will run the create a `report.md` file with the output of a research on LLMs in the root folder.
-
-## Pompts
-
-### **The Prompt: The Unopened Message**
-
-**Part 1: The Core Idea**
-
-Write a poem addressed to a message you will never send, and to the person who will never receive it.
-
-This message could be:
-*   A text typed out and then deleted.
-*   A letter written and then burned or hidden in a book.
-*   An email saved in the "Drafts" folder for years.
-*   Words whispered to a photograph.
-*   A confession spoken to an empty chair.
-
-**Part 2: The Sensory & Emotional Scaffolding (Guiding Questions)**
-
-To help the poet build the world of the poem, ask them to consider:
-
-*   **The Medium:** *Where* does this unsent message live? Is it on a cracked phone screen, a piece of stationery that smells of dust, the steam on a bathroom mirror? How does the physical (or digital) nature of the medium influence the tone?
-*   **The Content:** What is the *one true thing* the message needs to say? Is it an apology, a confession of love, a secret, a curse, a question you're finally brave enough to ask? Don't write the whole message—hint at its core weight.
-*   **The Silence:** Why *can't* it be sent? Is the person gone, unreachable, dangerous, or would sending it break a fragile peace? The power of the poem lives in this silence. Explore the weight of what is held back.
-*   **The Body:** Where in your body do you feel the weight of this unsent message? (e.g., a knot in the throat, a hollow in the chest, a tremor in the hands). Connect the abstract emotion to a physical sensation.
-*   **A Metaphor:** Compare the unsent message to an object. Is it "a stone in my pocket," "a seed with no soil," "a lighthouse beam pointing at a shore that sank into the sea"?
-
-**Part 3: The Optional Formal Constraint (To push creativity)**
-
-*   **Option A (Structure):** Write the poem in two stanzas. The first stanza describes the *message and the medium*. The second stanza describes the *silence and the consequence*.
-*   **Option B (Sound):** Use the sound of a word related to your message (e.g., "static," "echo," "stillness," "crackle") to influence the poem's rhythm and use of alliteration/assonance.
-*   **Option C (Free Form):** Ignore constraints and let the poem find its own necessary shape.
+Built with [CrewAI](https://crewai.com) 1.9.x. Structured outputs are enforced via Pydantic throughout; all agent outputs are validated before being passed downstream.
 
 ---
 
-### **Why This Prompt is So Effective:**
+## Pipeline Overview
 
-*   **High Stakes, Low Risk:** It immediately taps into universal human experiences of regret, longing, unresolved conflict, and unexpressed love. Every student will have *something* to draw from, even if they fictionalize it.
-*   **Inherent Tension:** The core idea is built on the conflict between the urge to communicate and the necessity of silence. This is the engine of poetry.
-*   **Rich Imagery:** It naturally leads to powerful, concrete images (the draft folder, the burning letter, the empty chair) that ground the abstract emotions.
-*   **Focus on the Addressee:** The poem has a built-in "you," creating an intimate, confessional tone that can be very powerful.
-*   **Open to Interpretation:** The "message" can be to a lost parent, a former lover, a childhood self, a political figure, or even a pet. It is infinitely adaptable.
+The pipeline runs in eight stages:
 
-### **Example Lines to Seed Ideas:**
+| Stage | Agent | Role |
+|-------|-------|------|
+| 1 | **Muse** | Generates thematic concepts from the prompt |
+| 2 | **Gardener** | Sows concrete seeds from the concepts |
+| 3 | **Poet** | Writes the initial draft |
+| 4–6 | **Psychologist → Architect → Editor → Sentinel → Poet** | Four refinement cycles (not / one / two / three): psychological analysis, structural review, editorial notes, forbidden-word screening, then revision |
+| 7 | **Evaluator** | Compares poem versions and scores the trajectory |
+| 8 | **Critic / Publisher** *(optional)* | Critical review and publication to `publications/` |
+
+Each refinement cycle follows the same sub-pipeline:
+
+```
+Psychologist → Architect → Editor → Sentinel → Poet (revise) → Evaluator
+```
+
+---
+
+## Architecture
+
+### Structured outputs
+
+All agent outputs are Pydantic models defined in [`utilities/models.py`](src/crewai_poetry_crew/utilities/models.py). Tasks declare `output_pydantic=<Model>` so CrewAI validates the response at the framework level. There is no text-embedded JSON or manual parsing.
+
+Key models: `MuseModel`, `GardenerModel`, `PoetModel`, `PsychologistModel`, `ArchitectModel`, `EditorModel`, `SentinelModel`, `EvaluatorModel`, `CriticModel`, `PublisherModel`.
+
+### Validation guardrails
+
+[`utilities/validation_guardrails.py`](src/crewai_poetry_crew/utilities/validation_guardrails.py) wraps each task output with a typed guardrail (max 3 retries). If validation fails after all retries the pipeline raises rather than passing a malformed payload downstream.
+
+### Flow state
+
+[`flow_state.py`](src/crewai_poetry_crew/flow_state.py) defines `PoemFlowState` — the single authoritative source of truth during execution. It stores the complete Pydantic model for every stage output, keyed by iteration where appropriate:
+
+```python
+state.muse_output          # MuseModel
+state.poet_outputs         # Dict[str, PoetModel]  keyed by 'initial'/'not'/'one'/'two'/'three'/'finalise'
+state.psychologist_outputs # Dict[str, PsychologistModel]  keyed by iteration
+state.evaluator_outputs    # List[EvaluatorModel]
+state.current_poem         # Poem  (convenience accessor to latest poet output)
+```
+
+### Orchestration
+
+[`poem_flow.py`](src/crewai_poetry_crew/poem_flow.py) implements `PoemFlowOrchestrator`, which wraps the crew and drives each stage in order. It captures every task output into `PoemFlowState` and delegates persistence to the crew's callback.
+
+### Observability
+
+[`utilities/poem_event_listener.py`](src/crewai_poetry_crew/utilities/poem_event_listener.py) extends CrewAI's `BaseEventListener` and registers handlers on the global event bus. Task start, completion (with a model-specific summary), failure, and crew lifecycle events are all logged via the framework — no bespoke aggregation. The listener is purely observational and does not mutate state.
+
+---
+
+## Setup
+
+Requires Python 3.10–3.13.
+
+```bash
+pip install uv
+uv sync
+```
+
+Copy `.env.example` to `.env` and set your API key:
+
+```
+GOOGLE_API_KEY=...   # used by default (Gemini 2.0 Flash Lite)
+```
+
+The LLM is configured in [`crew.py`](src/crewai_poetry_crew/crew.py). Swap the `llm = LLM(...)` line to use a different provider.
+
+---
+
+## Running
+
+```bash
+crewai run
+```
+
+Or directly:
+
+```bash
+python -m crewai_poetry_crew.main
+```
+
+To use Flow-based orchestration (default is Crew-based):
+
+```bash
+USE_FLOW=true crewai run
+```
+
+Outputs:
+- `logs/crewai-<timestamp>.log` — execution log
+- `logs/crewai-<timestamp>.json` — all validated model outputs in order
+- `logs/crewai-<timestamp>.out` — redirected stdout/stderr
+- `publications/<title>-<timestamp>.md` — the finished poem (if Publisher runs)
+
+---
+
+## Configuration
+
+### Persona
+
+The pipeline is configured around a poet persona. Personas are loaded from the `descriptions/` directory via [`utilities/read_personas.py`](src/crewai_poetry_crew/utilities/read_personas.py). The active persona is set in `main.py`:
+
+```python
+persona = get_persona(name="Richard-Siken")
+```
+
+Each persona injects poet-specific instructions into the Poet, Psychologist, Architect, and Editor agent prompts, shaping the style and critical lens applied throughout the pipeline.
+
+### Prompt
+
+The seed prompt is set in `main.py`:
+
+```python
+PROMPT = "Your name is a knot I can't untie in my chest."
+```
+
+This line is passed to the Muse as the starting point for concept generation.
+
+### Pipeline flags
+
+In [`crew.py`](src/crewai_poetry_crew/crew.py):
+
+```python
+EVALUATE = True                   # include Evaluator tasks
+INCLUDE_CRITIC_AND_PUBLISHER = False  # include Critic and Publisher
+```
+
+---
+
+## Prompt Reference: The Unopened Message
+
+The default prompt concept used in this pipeline's experiments:
+
+> Write a poem addressed to a message you will never send, and to the person who will never receive it.
+
+The message might be a text typed and deleted, a letter written and burned, an email saved in drafts for years, words whispered to a photograph, a confession spoken to an empty chair.
+
+Guiding questions for the Muse:
+- **The Medium** — where does this unsent message live, and how does its physical or digital nature influence tone?
+- **The Content** — what is the one true thing the message needs to say?
+- **The Silence** — why can't it be sent? The power of the poem lives here.
+- **The Body** — where is the weight of this unsent message felt physically?
+- **A Metaphor** — compare the message to an object.
+
+Seed lines used in experiments:
 
 > "Your name is a knot I can't untie in my chest."
 >
 > "I have composed the message to you on the inside of my eyelids."
 >
-> "This text is a paper boat I will never set on the river of your attention."
->
 > "The draft folder is a museum of my courage, and every exhibit is closed."
 
-This prompt invites vulnerability and honesty while providing enough structure to prevent the writer from feeling lost in the vastness of the emotion. It should lead to a class of strikingly different, deeply personal, and powerful poems.
+---
 
-## Understanding Your Crew
+## Project Structure
 
-The crewai-poetry-crew Crew is composed of multiple AI agents, each with unique roles, goals, and tools. These agents collaborate on a series of tasks, defined in `config/tasks.yaml`, leveraging their collective skills to achieve complex objectives. The `config/agents.yaml` file outlines the capabilities and configurations of each agent in your crew.
+```
+src/crewai_poetry_crew/
+├── main.py                        # Entry point; USE_FLOW flag
+├── crew.py                        # CrewAIPoetryCrew; task callbacks; guardrails
+├── poem_flow.py                   # PoemFlowOrchestrator
+├── flow_state.py                  # PoemFlowState (authoritative state)
+├── agents/                        # One file per agent
+├── tasks/                         # One file per task (output_pydantic set here)
+├── tools/                         # Custom tools
+└── utilities/
+    ├── models.py                  # All Pydantic models
+    ├── validation_guardrails.py   # Typed guardrails with retry logic
+    ├── poem_event_listener.py     # CrewAI-native observability
+    ├── read_personas.py           # Persona loader
+    └── ...
 
-## Support
-
-For support, questions, or feedback regarding the CrewaiPoetryCrew Crew or crewAI.
-- Visit our [documentation](https://docs.crewai.com)
-- Reach out to us through our [GitHub repository](https://github.com/joaomdmoura/crewai)
-- [Join our Discord](https://discord.com/invite/X4JWnZnxPb)
-- [Chat with our docs](https://chatg.pt/DWjSBZn)
-
-Let's create wonders together with the power and simplicity of crewAI.
+evaluation/                        # Offline metrics and snapshot analysis
+publications/                      # Finished poems (Markdown)
+logs/                              # Runtime logs and model output JSON
+descriptions/                      # Saved agent/task descriptions per persona
+```
